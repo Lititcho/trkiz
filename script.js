@@ -43,7 +43,7 @@ function openModal(h,bind){const o=$('#ov');o.innerHTML=`<div class="modal" role
 const closeModal=()=>{const o=$('#ov'),m=o.querySelector('.modal');if(!m||m.classList.contains('out'))return;m.classList.add('out');setTimeout(()=>{if(o.querySelector('.modal.out'))o.innerHTML=''},200)};
 function confirmBox(h,ok,yes){openModal(h+`<div class="row" style="margin-top:14px"><button class="btn" id="y">${yes||'نعم'}</button><button class="btn g" id="n">إلغاء</button></div>`,()=>{$('#n').onclick=closeModal;$('#y').onclick=()=>{closeModal();ok()}})}
 function say(t){const e=document.createElement('div');e.className='say';e.innerHTML=`<div>${esc(t)}</div>`;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
-const ERR={bad_body:'النص قصير أو طويل جداً',too_fast:'مهلاً، أرسل ببطء قليلاً',banned:'حسابك محظور',not_authenticated:'سجّل دخولك أولاً',already_in_team:'أنت في فريق بالفعل',not_found:'الرمز غير صحيح',team_full:'الفريق ممتلئ (30 عضواً)',bad_name:'الاسم يجب أن يكون بين 2 و40 حرفاً',challenge_ended:'انتهى هذا التحدي',forbidden:'ليست لديك صلاحية',not_enough_coins:'عملاتك لا تكفي',max_reached:'وصلت للحد الأقصى من هذا العنصر',not_owned:'لا تملك هذا العنصر',boost_cap:'وصلت لسقف التعزيز الأسبوعي (240 دقيقة)',referral_off:'نظام الإحالة متوقف حالياً',bad_value:'قيمة غير صحيحة',self_action:'لا يمكنك تنفيذ هذا على حسابك',bad:'قيمة غير صحيحة',challenge_full:'التحدي ممتلئ'};
+const ERR={user_not_found:'المستخدم غير موجود',not_friends:'أنت لست صديقاً لهذا المستخدم',already_friends:'أنتما صديقان بالفعل',already_sent:'أرسلت طلباً لهذا المستخدم من قبل',too_many_requests:'لديك طلبات معلّقة كثيرة',friends_full:'قائمة أصدقائك ممتلئة',too_many_groups:'وصلت للحد الأقصى من المجموعات',group_full:'المجموعة ممتلئة (30 عضواً)',bad_body:'النص قصير أو طويل جداً',too_fast:'مهلاً، أرسل ببطء قليلاً',banned:'حسابك محظور',not_authenticated:'سجّل دخولك أولاً',already_in_team:'أنت في فريق بالفعل',not_found:'الرمز غير صحيح',team_full:'الفريق ممتلئ (30 عضواً)',bad_name:'الاسم يجب أن يكون بين 2 و40 حرفاً',challenge_ended:'انتهى هذا التحدي',forbidden:'ليست لديك صلاحية',not_enough_coins:'عملاتك لا تكفي',max_reached:'وصلت للحد الأقصى من هذا العنصر',not_owned:'لا تملك هذا العنصر',boost_cap:'وصلت لسقف التعزيز الأسبوعي (240 دقيقة)',referral_off:'نظام الإحالة متوقف حالياً',bad_value:'قيمة غير صحيحة',self_action:'لا يمكنك تنفيذ هذا على حسابك',bad:'قيمة غير صحيحة',challenge_full:'التحدي ممتلئ'};
 const errMsg=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return 'تعذّر تنفيذ الطلب، حاول مرة أخرى'};
 
 /* ---- cloud (Supabase) ---- */
@@ -268,7 +268,7 @@ function renderFL(){
 async function up(files){
   const s=cur();
   for(const f of files){const k=uid()+uid();
-    try{await fput(k,f)}catch(e){alert('تعذر حفظ الملف: '+f.name);continue}
+    try{await fput(k,f)}catch(e){alert(tt('تعذر حفظ الملف:')+' '+f.name);continue}
     const it={id:uid(),k,name:f.name,mime:f.type,size:f.size,pos:0};s.items.push(it);s.ci=it.id}
   save();renderFL();showItem(s);
 }
@@ -335,7 +335,7 @@ async function loadProfile(){
 const dname=p=>p?(p.display_name||p.name||p.username||''):'';
 const eqOf=(p,k)=>p?(p[k]||(p.equipped&&p.equipped[k])||''):'';
 const avHtml=(p,cls)=>{const n=dname(p)||'؟',u=p&&(p.avatar_url||p.avatar),f=eqOf(p,'frame');return`<span class="av ${cls||''} ${f}">${esc(n.slice(0,1).toUpperCase())}${u?`<img src="${esc(u)}" alt="" onerror="this.remove()">`:''}</span>`};
-function nameHtml(p,txt){const c=eqOf(p,'color'),t=eqOf(p,'title'),ti=t&&SHOP[t]&&SHOP[t].data&&SHOP[t].data.text;return`<span class="${c?'nc '+c:''}">${esc(txt==null?dname(p):txt)}</span>${ti?`<span class="ttl">${esc(ti)}</span>`:''}`}
+function nameHtml(p,txt){const c=eqOf(p,'color'),t=eqOf(p,'title'),ti=t&&SHOP[t]&&SHOP[t].data&&SHOP[t].data.text;return`<span class="${c?'nc '+c:''}" data-notr>${esc(txt==null?dname(p):txt)}</span>${ti?`<span class="ttl">${esc(ti)}</span>`:''}`}
 const refPending=()=>{try{return localStorage.getItem('trkiz.ref')}catch(e){return null}};
 let refAsked=false;
 async function afterAuth(){
@@ -360,6 +360,7 @@ function renderAcct(){
   if($('#ma'))$('#ma').onclick=settings;
   if($('#cn'))$('#cn').onclick=()=>go('shop');
   $('#gear').onclick=settings;
+  if(typeof msgFab==='function')msgFab();
 }
 /* الشارات المكتسبة تُزامَن مع الملف الشخصي ليراها الآخرون */
 const bctx=()=>({...P,refs:(prof&&prof.ref_count)||0});
@@ -606,10 +607,10 @@ async function pageFriends(){
   el.innerHTML=loadingCard;
   let team,chs;try{[team,chs]=await Promise.all([rpc('my_team'),rpc('my_challenges'),loadProfile()])}catch(e){errCard(el,e);return}
   if(S.nav!=='friends')return;renderAcct();
-  let h=refCard()+'<div class="two2"><div class="card"><h3>👥 فريقك</h3>';
+  let h='<div class="card row" id="msghint"><span style="font-size:26px">💬</span><span class="mut" style="flex:1">طلبات الصداقة والمحادثات والمجموعات صارت في زر 💬 أسفل الصفحة.</span><button class="btn s" id="msgh">افتح الرسائل</button></div>'+refCard()+'<div class="two2"><div class="card"><h3>👥 فريقك</h3>';
   if(team){
     const goal=team.goal_hours*60,tot=team.members.reduce((a,m)=>a+m.minutes,0),p=Math.min(100,Math.round(tot/goal*100));
-    h+=`<div class="row"><b style="font-size:20px">${esc(team.name)}</b><span class="sp"></span><button class="btn s" data-chat="team|${esc(team.code)}|${encodeURIComponent(team.name)}">💬 محادثة الفريق</button><button class="btn g s" data-copy="${esc(inviteLink('team',team.code))}">نسخ رابط الدعوة</button></div>
+    h+=`<div class="row"><b style="font-size:20px">${esc(team.name)}</b><span class="sp"></span><button class="btn g s" data-copy="${esc(inviteLink('team',team.code))}">نسخ رابط الدعوة</button></div>
       <div class="mut">رمز الفريق: <b dir="ltr">${esc(team.code)}</b></div>
       <div class="row" style="margin-top:12px"><span class="big sm">${p}%</span><span class="mut">${hm(tot*60)} من ${team.goal_hours} ساعة هذا الأسبوع</span></div>
       <div class="bar tall"><i style="width:${p}%"></i></div>${board(team.members)}
@@ -620,13 +621,13 @@ async function pageFriends(){
       <div class="cho"><b>الانضمام برمز</b><div class="row" style="margin-top:8px"><input id="f-tj" dir="ltr" placeholder="الرمز" maxlength="6" style="flex:1"><button class="btn" id="f-tjb">انضمام</button></div></div>`;
   }
   h+='</div><div class="card"><h3>⚔️ تحدّي صديق</h3>';
-  if(chs.length)h+=chs.map(c=>{const over=c.ends<dayKey(new Date(Date.now()));return`<div class="cho"><div class="row"><b>${esc(c.title)}</b><span class="mut">${over?'انتهى':'ينتهي '+esc(c.ends)}</span><span class="sp"></span><button class="btn s" data-chat="challenge|${esc(c.code)}|${encodeURIComponent(c.title)}">💬 محادثة</button><button class="btn g s" data-copy="${esc(inviteLink('ch',c.code))}">نسخ الدعوة</button></div>${board(c.members)}</div>`}).join('');
+  if(chs.length)h+=chs.map(c=>{const over=c.ends<dayKey(new Date(Date.now()));return`<div class="cho"><div class="row"><b>${esc(c.title)}</b><span class="mut">${over?'انتهى':'ينتهي '+esc(c.ends)}</span><span class="sp"></span><button class="btn g s" data-copy="${esc(inviteLink('ch',c.code))}">نسخ الدعوة</button></div>${board(c.members)}</div>`}).join('');
   else h+='<p class="mut">تنافسوا في عدد دقائق التركيز خلال فترة محددة. أنشئ تحدياً وأرسل الرابط لصديقك.</p>';
   h+=`<div class="cho"><b>تحدٍّ جديد</b><div class="row" style="margin-top:8px"><input id="f-cn" placeholder="اسم التحدي" maxlength="40" style="flex:1"><select id="f-cd" aria-label="المدة"><option value="3">3 أيام</option><option value="7" selected>7 أيام</option><option value="14">14 يوماً</option></select><button class="btn" id="f-cc">إنشاء</button></div></div>
     <div class="cho"><b>الانضمام برمز</b><div class="row" style="margin-top:8px"><input id="f-cj" dir="ltr" placeholder="الرمز" maxlength="6" style="flex:1"><button class="btn" id="f-cjb">انضمام</button></div></div></div></div>`;
-  el.innerHTML=h;bindProfiles(el);if($('#rsh'))$('#rsh').onclick=()=>navigator.share({title:'تركيز',text:'ذاكر معي على «تركيز» واربح عملات 🎯',url:$('#rl').value}).catch(()=>{});
-  $$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);say('تم نسخ الرابط')}catch(e){prompt('انسخ الرابط:',b.dataset.copy)}});
-  $$('[data-chat]',el).forEach(b=>b.onclick=()=>{const [k,c,t]=b.dataset.chat.split('|');chatModal(k,c,decodeURIComponent(t||''))});
+  el.innerHTML=h;bindProfiles(el);if($('#rsh'))$('#rsh').onclick=()=>navigator.share({title:tt('تركيز'),text:tt('ذاكر معي على «تركيز» واربح عملات')+' 🎯',url:$('#rl').value}).catch(()=>{});
+  $$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);say('تم نسخ الرابط')}catch(e){prompt(tt('انسخ الرابط:'),b.dataset.copy)}});
+  const mh=$('#msgh');if(mh)mh.onclick=()=>msgOpen();
   const again=()=>pageFriends();
   if(team)$('#lv').onclick=()=>confirmBox('<b>مغادرة الفريق؟</b>',()=>act($('#lv'),async()=>{await rpc('leave_team');again()}),'غادر');
   else{
@@ -976,7 +977,7 @@ setInterval(()=>{
   if(P&&(P.map[k]||0)>=STREAK_MIN){r.last=k;save();return}
   r.last=k;save();
   const msg='حان وقت جلسة المذاكرة'+(P&&P.streak?` · ستريكك ${P.streak} ${P.streak<11?'أيام':'يوماً'}`:'');
-  try{if('Notification' in window&&Notification.permission==='granted')new Notification('تركيز 🎯',{body:msg})}catch(e){}
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification(tt('تركيز')+' 🎯',{body:tt(msg)})}catch(e){}
   const b=document.createElement('div');b.className='banner';b.innerHTML=`<div>🎯 ${esc(msg)}<button class="btn g" style="background:#fff">حسناً</button></div>`;
   b.querySelector('button').onclick=()=>b.remove();document.body.appendChild(b);setTimeout(()=>b.remove(),30000);
 },30000);
@@ -1211,7 +1212,7 @@ async function adminFeedbackCard(el){
   draw();
 }
 
-/* ---- صفحة الذكاء الاصطناعي: Claude · Gemini · ChatGPT (تفتح في تبويب أو نافذة جانبية) ---- */
+/* ---- صفحة الذكاء الاصطناعي: Claude · Gemini · ChatGPT (تُفتح في نفس النافذة والتبويب) ---- */
 const AIS=[
   {id:'claude',name:'Claude',by:'Anthropic',url:'https://claude.ai/new',q:'https://claude.ai/new?q=',
    svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#d97757"/><g stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M24 9v30M9 24h30M13.4 13.4l21.2 21.2M34.6 13.4 13.4 34.6"/></g></svg>'},
@@ -1223,37 +1224,35 @@ const AIS=[
 let aiPick='';try{aiPick=localStorage.getItem('trkiz.ai')||''}catch(e){}
 function pageAI(){
   const el=$('#pg-ai'),s=cur(),sj=s?'«'+s.name+'»':'مادتي';
-  const tpl=['اشرح لي ببساطة: ','لخّص لي أهم النقاط في: ',`اختبرني بـ 10 أسئلة في ${sj} ثم صحّح إجاباتي.`,`ضع لي خطة مراجعة لـ ${sj} خلال أسبوع.`,'أعطني تمارين مع الحل في: '];
+  const tpl=[tt('اشرح لي ببساطة: '),tt('لخّص لي أهم النقاط في: '),tt('اختبرني بـ 10 أسئلة في ')+sj+' '+tt('ثم صحّح إجاباتي.'),tt('ضع لي خطة مراجعة لـ ')+sj+' '+tt('خلال أسبوع.'),tt('أعطني تمارين مع الحل في: ')];
   el.innerHTML=`<div class="card"><h3>🤖 مساعدك الذكي</h3>
-    <p class="mut">اختر المساعد الذي تريده ثم افتحه. يُفتح في تبويب أو نافذة جانبية لأن هذه المواقع لا تسمح بعرضها داخل صفحة أخرى، وتحتاج حسابك عندهم (توجد خطط مجانية).</p>
-    <div class="aig">${AIS.map(a=>`<button class="aic ${aiPick===a.id?'on':''}" data-ai="${a.id}" aria-pressed="${aiPick===a.id}"><span class="aiv">${a.svg}</span><b>${a.name}</b><span class="mut">${a.by}</span></button>`).join('')}</div>
+    <p class="mut">اختر المساعد الذي تريده ثم افتحه. يُفتح في نفس النافذة والتبويب، ولأن هذه المواقع لا تسمح بعرضها داخل صفحة أخرى فستنتقل إليها، وللرجوع إلى «تركيز» اضغط زر الرجوع في المتصفح. تحتاج حسابك عندهم (توجد خطط مجانية).</p>
+    <div class="aig">${AIS.map(a=>`<button class="aic ${aiPick===a.id?'on':''}" data-ai="${a.id}" aria-pressed="${aiPick===a.id}"><span class="aiv">${a.svg}</span><b data-notr>${a.name}</b><span class="mut" data-notr>${a.by}</span></button>`).join('')}</div>
     <div class="mut" style="margin-bottom:6px">أفكار سريعة (اختيارية):</div>
     <div class="aip">${tpl.map((t,i)=>`<button class="chip" data-tp="${i}">${esc(t.length>30?t.slice(0,28)+'…':t)}</button>`).join('')}</div>
     <textarea id="aiq" rows="4" placeholder="اكتب سؤالك هنا (اختياري)…"></textarea>
-    <div class="row" style="margin-top:10px"><button class="btn" id="aigo" ${aiPick?'':'disabled'}>فتح</button><button class="btn g" id="aiwin" ${aiPick?'':'disabled'}>⧉ نافذة جانبية</button><span class="mut" id="aim">${aiPick?'':'اختر مساعداً أولاً'}</span></div>
-    <p class="mut" style="margin-top:10px">يُنسخ سؤالك تلقائياً. مع Claude وChatGPT يُدرَج في المحادثة مباشرة، ومع Gemini الصقه (Ctrl+V).</p></div>`;
-  const open=pop=>{
+    <div class="row" style="margin-top:10px"><button class="btn" id="aigo" ${aiPick?'':'disabled'}>فتح</button><span class="mut" id="aim">${aiPick?'':'اختر مساعداً أولاً'}</span></div>
+    <p class="mut" style="margin-top:10px">يُنسخ سؤالك تلقائياً. مع Claude أو ChatGPT يُدرَج في المحادثة مباشرة، ومع Gemini الصقه (Ctrl+V).</p></div>`;
+  const open=()=>{
     const a=AIS.find(x=>x.id===aiPick);if(!a)return;
     const q=$('#aiq').value.trim();let u=a.url;
     if(q){try{navigator.clipboard.writeText(q)}catch(e){}if(a.q&&q.length<1500)u=a.q+encodeURIComponent(q)}
-    if(pop){const w=Math.min(480,screen.availWidth),h=Math.min(780,screen.availHeight);
-      if(!window.open(u,'ai_'+a.id,`popup=yes,width=${w},height=${h},left=${Math.max(0,screen.availWidth-w)},top=40`))say('المتصفح منع النافذة، جرّب زر «فتح»')}
-    else window.open(u,'_blank','noopener');
-    $('#aim').textContent=q?(a.q?'فُتح '+a.name+' بسؤالك':'نُسخ سؤالك: الصقه في '+a.name):'';
+    const run=()=>{clearTimeout(st);try{localStorage.setItem(curKey,JSON.stringify(S))}catch(e){}$('#aim')&&($('#aim').textContent='جارٍ الفتح…');location.assign(u)}; /* نفس النافذة ونفس التبويب */
+    if(S.subs.some(x=>x.tm&&x.tm.run))confirmBox('<b>المؤقت شغّال</b><p class="mut">فتح المساعد في نفس النافذة سيُغادر الموقع ويوقف المؤقت. هل تريد المتابعة؟</p>',run,'نعم، افتح');
+    else run();
   };
   el.onclick=e=>{
     const c=e.target.closest('[data-ai]'),t=e.target.closest('[data-tp]');
     if(c){aiPick=c.dataset.ai;try{localStorage.setItem('trkiz.ai',aiPick)}catch(x){}
       $$('[data-ai]',el).forEach(b=>{const on=b.dataset.ai===aiPick;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-      $('#aigo').disabled=$('#aiwin').disabled=false;$('#aim').textContent=''}
+      $('#aigo').disabled=false;$('#aim').textContent=''}
     else if(t){const q=$('#aiq');q.value=tpl[+t.dataset.tp];q.focus();q.setSelectionRange(q.value.length,q.value.length)}
-    else if(e.target.closest('#aigo'))open(false);
-    else if(e.target.closest('#aiwin'))open(true);
+    else if(e.target.closest('#aigo'))open();
   };
 }
 
 /* ---- مساعد الموقع: أسئلة جاهزة + فهم الأسئلة المكتوبة (مجاني، بدون أي API) ---- */
-const nz=t=>String(t).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0621-\u064Aa-z0-9\s]/g,' ');
+const nz=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0621-\u064A\u05D0-\u05EAa-z0-9\s]/g,' ');
 const KB=[
  {t:'ما هو تركيز وكيف أبدأ؟',k:'ابدا بدايه شرح موقع تركيز استخدام استعمال مساعده help',g:['study','اذهب للمذاكرة'],
   a:()=>'«تركيز» موقع مجاني للمذاكرة بتركيز: مؤقت لكل مادة، فيديوهات يوتيوب، ملفاتك وتمارينك، ثم ستريك وعملات ودوري أسبوعي تتنافس فيه.\n\nللبدء: 1) أضف مادتك من الشريط أعلى «المذاكرة». 2) اختر مدة المؤقت واضغط «ابدأ». 3) أضف فيديوهات أو ملفات. 4) سجّل دخولك ليُحفظ تقدّمك وتدخل الدوري.'},
@@ -1268,10 +1267,10 @@ const KB=[
  {t:'كيف أربح العملات؟',k:'عملات عمله فلوس دراهم كوينز coins ربح اربح احصل',g:['shop','افتح المتجر'],a:()=>`• كل ساعة تركيز: +5\n• مكافأة يومية عند 10 دقائق: 10 + 2 لكل يوم ستريك (حتى 15) + 50 كل 7 أيام متتالية\n• إنجازات الساعات والستريك\n• الدوري: +40 عند الصعود و+100 للمركز الأول (مجموعات من 5 فأكثر)\n• دعوة صديق: +${FLAGS.ref_inviter||REF_INV}\n• صندوق المفاجأة قد يمنحك عملات`},
  {t:'المتجر وما فيه',k:'متجر شراء اشتري اطار خلفيه لقب صندوق مفاجاه ثيم مظهر تجهيز معاينه',g:['shop','افتح المتجر'],a:()=>'في المتجر: إطارات للصورة، ألوان وألقاب للاسم، خلفيات للموقع (مع معاينة)، أصوات مطر وأمواج، نغمات تنبيه، وضع التركيز، دروع، خانات مواد، تعزيزات الدوري، شارات، وصندوق مفاجأة (150 عملة). ما اشتريته تجده في تبويب «حقيبتي» وتبدّل بينه متى شئت.'},
  {t:'الدوري الأسبوعي',k:'دوري ترتيب منافسه اسبوعي برونزي فضي ذهبي صعود نزول ليق league',g:['league','اذهب للدوري'],a:()=>'كل أسبوع (يبدأ الأحد) تُوضع في مجموعة من حتى 30 طالباً في مستواك (برونزي ← ماسي) ويُرتَّب الجميع بدقائق التركيز الفعلية. أول 5 يصعدون، وآخر 5 ينزلون (إن كان العدد 10 فأكثر)، ومن ذاكر أقل من 10 دقائق ينزل مستوى.'},
- {t:'المحادثة بين الأعضاء',k:'محادثه رسائل رساله شات دردشه مراسله اراسل اراسل راسل راسل ارسل اتواصل تواصل اكلم كلام chat',g:['friends','افتح الأصدقاء'],a:()=>'في صفحة «الأصدقاء» ستجد زر «💬 محادثة» داخل كل فريق وكل تحدٍّ تشارك فيه. الرسائل تظهر لأعضاء تلك المجموعة فقط، ويمكنك حذف رسائلك. للأمان: الإرسال بطيء نسبياً (5 رسائل كل 10 ثوانٍ كحد أقصى) والمحظور لا يستطيع المراسلة.'},
- {t:'الفرق',k:'فريق فرق مجموعه هدف مشترك team انشاء رمز انضمام',g:['friends','صفحة الأصدقاء'],a:()=>'من «الأصدقاء» أنشئ فريقاً بهدف ساعات أسبوعي (حتى 30 عضواً) وشارك رابط الدعوة أو الرمز. تتجمع ساعات الجميع نحو الهدف المشترك. لكل فريق محادثة خاصة بزر 💬.'},
- {t:'التحديات',k:'تحدي تحديات تحدي صديق challenge مبارزه',g:['friends','صفحة الأصدقاء'],a:()=>'أنشئ تحدياً (3 أو 7 أو 14 يوماً) وأرسل الرمز أو الرابط لأصدقائك، فيتنافس المشاركون على دقائق التركيز في تلك الفترة. لكل تحدٍّ محادثة خاصة بزر 💬.'},
- {t:'الذكاء الاصطناعي',k:'ذكاء اصطناعي ai كلود جيميني جيمني شات جي بي تي chatgpt claude gemini gpt مساعد ذكي',g:['ai','افتح صفحة الذكاء'],a:()=>'في تبويب «🤖 الذكاء الاصطناعي» اختر Claude أو Gemini أو ChatGPT، واكتب سؤالك (اختياري) ثم افتحه في تبويب جديد أو نافذة جانبية. لا تُعرض داخل الموقع لأنها تمنع ذلك، وتحتاج حسابك عندها.'},
+ {t:'الرسائل والأصدقاء',k:'محادثه رسائل رساله شات دردشه مراسله اراسل راسل ارسل اتواصل تواصل اكلم كلام chat صديق اصدقاء طلب صداقه اضافه مجموعه جروب قروب friend friends request group',g:['msg','افتح الرسائل'],a:()=>'تجد زر 💬 العائم أسفل يمين الصفحة بعد تسجيل الدخول: منه ترسل طلبات صداقة، وتحادث أصدقاءك، وتنشئ مجموعات، وتفتح محادثات فريقك وتحدياتك. الرسائل تظهر لأطرافها فقط، ويمكنك حذف رسائلك. للأمان: الإرسال بطيء نسبياً (5 رسائل كل 10 ثوانٍ كحد أقصى) والمحظور لا يستطيع المراسلة.'},
+ {t:'الفرق',k:'فريق فرق مجموعه هدف مشترك team انشاء رمز انضمام',g:['friends','صفحة الأصدقاء'],a:()=>'من «الأصدقاء» أنشئ فريقاً بهدف ساعات أسبوعي (حتى 30 عضواً) وشارك رابط الدعوة أو الرمز. تتجمع ساعات الجميع نحو الهدف المشترك. لكل فريق محادثة خاصة من زر 💬.'},
+ {t:'التحديات',k:'تحدي تحديات تحدي صديق challenge مبارزه',g:['friends','صفحة الأصدقاء'],a:()=>'أنشئ تحدياً (3 أو 7 أو 14 يوماً) وأرسل الرمز أو الرابط لأصدقائك، فيتنافس المشاركون على دقائق التركيز في تلك الفترة. لكل تحدٍّ محادثة خاصة من زر 💬.'},
+ {t:'الذكاء الاصطناعي',k:'ذكاء اصطناعي ai كلود جيميني جيمني شات جي بي تي chatgpt claude gemini gpt مساعد ذكي',g:['ai','افتح صفحة الذكاء'],a:()=>'في تبويب «🤖 الذكاء الاصطناعي» اختر Claude أو Gemini أو ChatGPT، واكتب سؤالك (اختياري) ثم افتحه، فيُفتح في نفس النافذة والتبويب. للرجوع إلى «تركيز» اضغط زر الرجوع في المتصفح. لا تُعرض داخل الموقع لأنها تمنع ذلك، وتحتاج حسابك عندها.'},
  {t:'الحساب وتسجيل الدخول',k:'حساب تسجيل دخول خروج جوجل google بريد ايميل كلمه سر نسيت اسم مستخدم صوره ملف شخصي',a:()=>'سجّل بحساب Google أو بالبريد وكلمة سر. من ⚙️ الإعدادات تغيّر صورتك واسمك الظاهر (يمكن أن يتكرر) واسم المستخدم (فريد). نسيت كلمة السر؟ اضغط «نسيت كلمة السر؟» في نافذة الدخول.'},
  {t:'التذكير اليومي',k:'تذكير اشعار تنبيه ينبهني يومي',a:()=>'من ⚙️ الإعدادات فعّل «ذكّرني يومياً» واختر الوقت. يعمل والموقع مفتوح (حتى في تبويب آخر) ولا يستطيع إيقاظ الجهاز والموقع مغلق.'},
  {t:'دعوة الأصدقاء',k:'دعوه احاله صديق رابط ربح ادعو invite',g:['friends','رابط الدعوة'],a:()=>`في صفحة «الأصدقاء» ستجد رابط الإحالة الخاص بك. كل صديق يسجّل عبره: تربح ${FLAGS.ref_inviter||REF_INV} عملة ويربح هو ${FLAGS.ref_new||REF_NEW}.`},
@@ -1280,13 +1279,14 @@ const KB=[
  {t:'حسابي محظور / مشكلة',k:'حظر محظور حضر banned موقوف مشكله خطا عطل لا يعمل يخدم bug',g:['fb','أرسل ملاحظة'],a:()=>'إن ظهر أن حسابك محظور فراسل الإدارة على haithamafkir1@gmail.com. لأي مشكلة أخرى اضغط «أرسل ملاحظة» وصف ما حدث وسنصلحه.'},
  {t:'اقتراح أو تواصل مع الإدارة',k:'ملاحظه ملاحظات اقتراح بلاغ اتصال تواصل ادمن ادارة feedback راي',g:['fb','أرسل ملاحظة'],a:()=>'ملاحظاتك تصلنا مباشرة في لوحة الإدارة. اضغط «أرسل ملاحظة» (أو «ملاحظات واقتراحات» أسفل الصفحة).'}
 ];
+const KBX=["start begin help how use site tarkeez commencer aide comment utiliser site התחלה עזרה איך להשתמש", "subject subjects add delete slot matiere matieres ajouter supprimer emplacement מקצוע מקצועות הוספה מחיקה", "timer pomodoro time minutes stop reset minuteur temps pause טיימר זמן דקות", "video videos youtube link speed vidéo vidéos lien vitesse סרטון סרטונים יוטיוב קישור", "file files pdf upload exercises drive download images word fichier fichiers importer exercices telecharger קובץ קבצים העלאה תרגילים", "exam test date goal hours examen objectif heures מבחן בחינה תאריך יעד", "streak fire shield protection serie bouclier רצף מגן", "xp level points experience niveau expérience רמה נקודות", "badge badges achievements medals succes médailles תג תגים הישגים", "coins coin money earn win gold pieces argent gagner מטבעות כסף להרוויח", "shop store buy frame background title mystery box theme boutique acheter cadre titre חנות קניה מסגרת רקע", "league ranking weekly bronze silver gold promotion ligue classement hebdomadaire ליגה דירוג שבועי", "chat message messages friends friend request requests group groups dm conversation discuter ami amis demande groupe discussion messagerie הודעות חבר חברים בקשה קבוצה", "team teams shared goal create code equipe equipes objectif commun creer צוות צוותים", "challenge challenges duel defi defis אתגר אתגרים", "ai artificial intelligence chatgpt claude gemini assistant ia intelligence artificielle בינה מלאכותית", "account login logout signin sign google email password forgot username photo profile compte connexion mot de passe oublie חשבון התחברות סיסמה", "reminder notification daily rappel quotidien תזכורת יומית", "invite referral link friend earn coins inviter parrainage lien הזמנה הפניה", "data privacy sync device lost clear donnees confidentialite appareil perdu נתונים פרטיות", "free price subscription pay money gratuit prix abonnement payer חינם מחיר מנוי", "banned ban problem bug error broken suspendu probleme erreur חסום תקלה בעיה", "feedback suggestion contact admin report remarque contacter משוב הצעה יצירת קשר"];KB.forEach((e,i)=>e.x=KBX[i]||'');
 function hbAnswer(q){
-  const SW=new Set(['ما','هو','هي','كيف','كيفاش','واش','وش','في','من','على','الي','الى','عن','هل','لي','انا','نحب','ابغي','اريد','اي','ان','او','مع','هذا','هاد','شنو','وين','علاش','لماذا','متي','ممكن','نقدر','اقدر','يمكن']);
+  const SW=new Set(['ما','هو','هي','كيف','كيفاش','واش','وش','في','من','على','الي','الى','عن','how','what','the','is','to','do','my','of','and','comment','quoi','le','la','les','de','du','des','un','une','est','je','mon','ma','כיצד','מה','איך','של','את','על','هل','لي','انا','نحب','ابغي','اريد','اي','ان','او','مع','هذا','هاد','شنو','وين','علاش','لماذا','متي','ممكن','نقدر','اقدر','يمكن']);
   const nq=nz(q).trim(),toks=nq.split(/\s+/).filter(t=>t.length>1&&!SW.has(t)).map(t=>t.replace(/^(وال|لل|ال)/,''));
   if(!toks.length)return null;
   let best=null,bs=0;
   KB.forEach(e=>{
-    const ws=e._w||(e._w=nz(e.k).split(/\s+/).filter(Boolean));let s=0;
+    const ws=e._w||(e._w=nz(e.k+' '+(e.x||'')).split(/\s+/).filter(Boolean));let s=0;
     toks.forEach(t=>ws.forEach(w=>{if(w===t)s+=3;else if(t.length>=3&&w.length>=3&&(t.includes(w)||w.includes(t)))s+=1.5}));
     if(s>bs){bs=s;best=e}
   });
@@ -1294,22 +1294,22 @@ function hbAnswer(q){
 }
 function initHelp(){
   if($('#hb'))return;
-  const b=document.createElement('button');b.id='hb';b.type='button';b.setAttribute('aria-label','مساعد الموقع');b.textContent='💬';
+  const b=document.createElement('button');b.id='hb';b.type='button';b.setAttribute('aria-label','مساعد الموقع');b.textContent='❔';
   const p=document.createElement('div');p.id='hbp';p.className='hbp';p.hidden=true;p.setAttribute('role','dialog');p.setAttribute('aria-label','مساعد تركيز');
   p.innerHTML=`<div class="hbh"><b>🎯 مساعد تركيز</b><span class="mut">اسألني عن أي شيء في الموقع</span><button type="button" id="hbx" aria-label="إغلاق">✕</button></div><div class="hbm" id="hbm" aria-live="polite"></div><div class="hbc" id="hbc">${KB.map((e,i)=>`<button class="chip" data-k="${i}">${esc(e.t)}</button>`).join('')}</div><div class="hbi"><input id="hbq" maxlength="200" placeholder="اكتب سؤالك…" aria-label="سؤالك" autocomplete="off"><button class="btn" id="hbs">إرسال</button></div>`;
   document.body.append(b,p);
   const m=$('#hbm'),add=(h,u)=>{const d=document.createElement('div');d.className='hbb'+(u?' u':'');d.innerHTML=h;m.appendChild(d);m.scrollTop=m.scrollHeight;return d};
   const act2=(d,txt,fn)=>{const br=document.createElement('br'),bt=document.createElement('button');bt.className='btn s';bt.textContent=txt;bt.onclick=fn;d.append(br,bt)};
-  const hide=()=>{p.hidden=true;b.textContent='💬'};
+  const hide=()=>{p.hidden=true;b.textContent='❔'};
   const reply=e=>{const d=add(esc(e.a()).replace(/\n/g,'<br>'));
-    if(e.g)act2(d,e.g[1],()=>{hide();e.g[0]==='fb'?feedbackModal():go(e.g[0])})};
+    if(e.g)act2(d,e.g[1],()=>{hide();e.g[0]==='fb'?feedbackModal():e.g[0]==='msg'?msgOpen():go(e.g[0])})};
   const ask=q=>{
     q=q.trim();if(!q)return;add(esc(q),true);const nq=nz(q).trim();
-    if(/^(سلام|مرحبا|اهلا|هلا|السلام|hi|hello|hey)/.test(nq))setTimeout(()=>add('أهلاً بك 👋 اسألني عن أي شيء في الموقع أو اختر موضوعاً من الأسفل.'),250);
-    else if(/(شكرا|بارك|تسلم|يعطيك)/.test(nq))setTimeout(()=>add('العفو 💚 أنا هنا متى احتجت.'),250);
+    if(/^(سلام|مرحبا|اهلا|هلا|السلام|hi|hello|hey|bonjour|salut|salam|hola|שלום|היי)/.test(nq))setTimeout(()=>add('أهلاً بك 👋 اسألني عن أي شيء في الموقع أو اختر موضوعاً من الأسفل.'),250);
+    else if(/(شكرا|بارك|تسلم|يعطيك|thanks|thank|merci|תודה)/.test(nq))setTimeout(()=>add('العفو 💚 أنا هنا متى احتجت.'),250);
     else{const e=hbAnswer(q);setTimeout(()=>{if(e)reply(e);else act2(add('لم أجد جواباً دقيقاً لسؤالك 🤔 جرّب كلمات أبسط، أو اختر موضوعاً من الأسفل، أو أرسل سؤالك للإدارة وسنجيبك.'),'📨 أرسل سؤالي للإدارة',()=>{hide();feedbackModal(q)})},350)}
   };
-  b.onclick=()=>{p.hidden=!p.hidden;b.textContent=p.hidden?'💬':'✕';
+  b.onclick=()=>{p.hidden=!p.hidden;b.textContent=p.hidden?'❔':'✕';
     if(!p.hidden){if(!m.children.length)add('أهلاً! أنا مساعد «تركيز» 👋 أشرح لك كل شيء في الموقع. اكتب سؤالك أو اختر موضوعاً من الأسفل.');$('#hbq').focus()}};
   $('#hbx').onclick=hide;
   $('#hbc').onclick=e=>{const c=e.target.closest('[data-k]');if(!c)return;const k=KB[+c.dataset.k];add(esc(k.t),true);setTimeout(()=>reply(k),300)};
@@ -1317,8 +1317,224 @@ function initHelp(){
   $('#hbq').onkeydown=e=>{if(e.key==='Enter'){ask(e.target.value);e.target.value=''}};
 }
 initHelp();
+addEventListener('langchange',()=>{if(S.nav==='ai')pageAI()});
 $('#fbk').onclick=()=>feedbackModal();
 
+
+
+/* =====================================================
+   الرسائل والأصدقاء والمجموعات — زر عائم أسفل يمين الصفحة
+   (طلبات صداقة · رسائل خاصة · مجموعات · محادثات الفريق والتحديات)
+   يعتمد على supabase_social.sql
+   ===================================================== */
+const M={lv:'',open:false,view:'chats',sum:null,fr:null,chat:null,stop:null,timer:0,poll:0,q:'',st:0};
+const mtime=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?pad(d.getHours())+':'+pad(d.getMinutes()):pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const mbody=()=>$('#mpb');
+const mav=(u,cls)=>avHtml({name:u.name||u.title||u.user,avatar:u.avatar,frame:u.frame},cls);
+const mic={team:'👥',challenge:'⚔️',group:'🗨️'};
+function msgFab(){
+  const ok=!!(sb&&user&&!(prof&&prof.banned));
+  let f=$('#mf'),p=$('#mp');
+  if(!ok){if(f)f.remove();if(p)p.remove();if(M.stop){M.stop();M.stop=null}clearInterval(M.poll);M.poll=0;M.open=false;M.sum=null;M.fr=null;M.chat=null;M.view='chats';return}
+  if(f)return;
+  f=document.createElement('button');f.id='mf';f.type='button';f.setAttribute('aria-label','الرسائل والأصدقاء');f.innerHTML='💬<span class="mfb" hidden></span>';
+  p=document.createElement('div');p.id='mp';p.className='mp';p.hidden=true;p.setAttribute('role','dialog');p.setAttribute('aria-label','الرسائل والأصدقاء');
+  p.innerHTML=`<div class="mph"><button type="button" data-a="back" aria-label="رجوع" hidden></button><b id="mpt"></b><span class="sp"></span><button type="button" data-a="info" aria-label="معلومات المجموعة" hidden>ⓘ</button><button type="button" data-a="close" aria-label="إغلاق">✕</button></div>
+    <div class="mtabs" id="mptabs"><button type="button" data-tab="chats">💬 المحادثات</button><button type="button" data-tab="friends">👥 الأصدقاء</button><button type="button" data-tab="reqs">🔔 الطلبات<span class="mfb" hidden></span></button></div>
+    <div class="mpb" id="mpb"></div>`;
+  document.body.append(f,p);
+  f.onclick=()=>M.open?msgClose():msgOpen();
+  p.onclick=msgClick;
+  M.poll=setInterval(()=>{if(!user||document.hidden)return;msgSummary();if(M.open&&(M.view==='chats'||M.view==='reqs'))msgRender()},20000);
+  addEventListener('langchange',msgBack);
+  msgSummary();
+}
+function msgBack(){const b=$('#mp [data-a="back"]');if(b)b.textContent=document.documentElement.dir==='rtl'?'›':'‹'}
+async function msgSummary(){
+  if(!user||!sb)return;
+  try{M.sum=await rpc('social_summary');msgBadge()}catch(e){}
+}
+function msgBadge(){
+  const f=$('#mf .mfb'),q=M.sum?+M.sum.requests||0:0,n=q+(M.sum?M.sum.convs.reduce((a,c)=>a+(+c.unread||0),0):0);
+  if(f){f.hidden=!n;f.textContent=n>99?'99+':n}
+  const r=$('#mptabs [data-tab="reqs"] .mfb');if(r){r.hidden=!q;r.textContent=q}
+}
+function msgOpen(v){
+  if(!sb||!user){say('سجّل دخولك لاستخدام الرسائل والأصدقاء');authModal();return}
+  msgFab();const p=$('#mp');if(!p)return;
+  const hp=$('#hbp');if(hp&&!hp.hidden){hp.hidden=true;const hb=$('#hb');if(hb)hb.textContent='❔'}
+  M.open=true;p.hidden=false;$('#mf').classList.add('on');
+  if(v)M.view=v;else if(M.view==='newgroup'||M.view==='ginfo'||(M.view==='chat'&&!M.chat))M.view='chats';
+  msgBack();msgRender();
+}
+function msgClose(){
+  M.open=false;M.lv='';if(M.stop){M.stop();M.stop=null}
+  const p=$('#mp'),f=$('#mf');if(p)p.hidden=true;if(f)f.classList.remove('on');
+}
+function msgRender(){
+  const p=$('#mp');if(!p||!M.open)return;
+  const v=M.view,tabs=v==='chats'||v==='friends'||v==='reqs';
+  if(M.stop){M.stop();M.stop=null}
+  if(M.lv!==v){mbody().innerHTML='';M.lv=v}
+  $('#mptabs').hidden=!tabs;
+  $$('#mptabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===v));
+  $('[data-a="back"]',p).hidden=tabs;
+  $('[data-a="info"]',p).hidden=!(v==='chat'&&M.chat&&M.chat.kind==='group');
+  const t=$('#mpt');
+  if(v==='chat'&&M.chat)t.innerHTML=`${mic[M.chat.kind]||'💬'} <span data-notr>${esc(M.chat.title)}</span>`;
+  else t.textContent=v==='newgroup'?'➕ مجموعة جديدة':v==='ginfo'?'ⓘ معلومات المجموعة':'💬 الرسائل والأصدقاء';
+  ({chats:vChats,friends:vFriends,reqs:vReqs,newgroup:vNewGroup,chat:vChat,ginfo:vGInfo})[v]();
+}
+const drv=c=>c.kind==='team'||c.kind==='challenge'
+  ?{list:a=>rpc('chat_list',{p_kind:c.kind,p_code:c.ref,p_after:a}),send:b=>rpc('chat_send',{p_kind:c.kind,p_code:c.ref,p_body:b}),del:id=>rpc('chat_delete',{p_id:id})}
+  :{list:a=>rpc('msg_list',{p_kind:c.kind,p_ref:c.ref,p_after:a}),send:b=>rpc('msg_send',{p_kind:c.kind,p_ref:c.ref,p_body:b}),del:id=>rpc('msg_delete',{p_id:id})};
+async function loadFr(){M.fr=await rpc('friends_overview');if(M.sum)M.sum.requests=M.fr.incoming.length;msgBadge();return M.fr}
+
+/* --- المحادثات --- */
+async function vChats(){
+  const b=mbody();if(!b.firstChild)b.innerHTML='<div class="mut mpe">جارٍ التحميل…</div>';
+  let sum,team=null,chs=[];
+  try{[sum,team,chs]=await Promise.all([rpc('social_summary'),rpc('my_team').catch(()=>null),rpc('my_challenges').catch(()=>[])])}
+  catch(e){if(M.view==='chats'&&M.open)b.innerHTML=`<div class="mut mpe">${errMsg(e)}</div>`;return}
+  if(M.view!=='chats'||!M.open)return;
+  M.sum=sum;msgBadge();
+  const items=[];
+  if(team)items.push({kind:'team',ref:team.code,title:team.name,sub:'محادثة فريق'});
+  (chs||[]).forEach(c=>items.push({kind:'challenge',ref:c.code,title:c.title,sub:'محادثة تحدٍّ'}));
+  sum.convs.forEach(c=>items.push(c));
+  b.innerHTML=`<div class="row" style="margin-bottom:6px"><button class="btn s" data-a="newgroup">➕ مجموعة جديدة</button><button class="btn g s" data-tab="friends">👥 أضف صديقاً</button></div>`+
+   (items.length?items.map(c=>`<button class="mpi" data-a="open" data-k="${c.kind}" data-r="${esc(c.ref)}" data-t="${esc(c.title)}">${c.kind==='dm'?mav(c):`<span class="av">${mic[c.kind]}</span>`}
+     <span class="mpm"><b data-notr>${esc(c.title)}</b><span class="mut mps" ${c.sub?'':'data-notr'}>${c.sub?c.sub:esc(c.last_body||'')}</span></span>
+     <span class="mpx">${c.last_ts?`<span class="mut">${mtime(c.last_ts)}</span>`:''}${+c.unread?`<span class="mfb">${+c.unread}</span>`:''}</span></button>`).join('')
+   :'<div class="mut mpe">لا محادثات بعد. أضف صديقاً أو أنشئ مجموعة لتبدأ.</div>');
+}
+
+/* --- الأصدقاء + البحث --- */
+const relBtn=u=>u.rel==='friends'?`<button class="btn s" data-a="dm" data-u="${esc(u.user)}" data-t="${esc(u.name)}">💬 مراسلة</button>`
+  :u.rel==='sent'?'<span class="mut">بانتظار قبوله</span>'
+  :u.rel==='received'?`<button class="btn s" data-a="accept" data-u="${esc(u.user)}">قبول</button>`
+  :`<button class="btn s" data-a="freq" data-u="${esc(u.user)}">➕ أرسل طلباً</button>`;
+const urow=(u,btn)=>`<div class="mpr">${mav(u)}<span class="mpm"><b data-notr${pfAttr(u)}>${esc(u.name)}</b><span class="mut mps" dir="ltr" data-notr>@${esc(u.user)}</span></span>${btn}</div>`;
+async function vFriends(){
+  const b=mbody();
+  b.innerHTML=`<input id="mfq" placeholder="ابحث عن صديق باسم المستخدم…" maxlength="20" autocomplete="off" aria-label="أضف صديقاً" value="${esc(M.q)}" style="width:100%"><div id="mfr" style="margin:6px 0"></div><div class="mph2">أصدقاؤك</div><div id="mfl"><div class="mut mpe">جارٍ التحميل…</div></div>`;
+  const run=async()=>{
+    const q=M.q.trim(),r=$('#mfr');if(!r)return;
+    if(!q){r.innerHTML='';return}
+    if(q.length<2){r.innerHTML='<div class="mut mpe">اكتب حرفين على الأقل للبحث</div>';return}
+    try{const rs=await rpc('friend_search',{p_q:q});if(M.q.trim()!==q||!$('#mfr'))return;
+      r.innerHTML=rs.length?rs.map(u=>urow(u,relBtn(u))).join(''):'<div class="mut mpe">لا يوجد مستخدمون بهذا الاسم</div>';bindProfiles(r)}
+    catch(e){r.innerHTML=`<div class="mut mpe">${errMsg(e)}</div>`}
+  };
+  M.run=run;
+  $('#mfq').oninput=e=>{M.q=e.target.value;clearTimeout(M.st);M.st=setTimeout(run,350)};
+  run();
+  try{
+    const o=await loadFr();if(M.view!=='friends'||!$('#mfl'))return;
+    $('#mfl').innerHTML=o.friends.length?o.friends.map(u=>urow(u,`<button class="btn s" data-a="dm" data-u="${esc(u.user)}" data-t="${esc(u.name)}">💬</button><button class="btn g s" data-a="unfriend" data-u="${esc(u.user)}" aria-label="حذف الصديق">✕</button>`)).join(''):'<div class="mut mpe">لا أصدقاء بعد. ابحث عن صديق باسم المستخدم وأرسل له طلباً.</div>';
+    bindProfiles($('#mfl'));
+  }catch(e){const l=$('#mfl');if(l)l.innerHTML=`<div class="mut mpe">${errMsg(e)}</div>`}
+}
+
+/* --- الطلبات --- */
+async function vReqs(){
+  const b=mbody();if(!b.firstChild)b.innerHTML='<div class="mut mpe">جارٍ التحميل…</div>';
+  try{
+    const o=await loadFr();if(M.view!=='reqs'||!M.open)return;
+    b.innerHTML=(o.incoming.length||o.outgoing.length)?
+      (o.incoming.length?`<div class="mph2">طلبات واردة</div>`+o.incoming.map(u=>urow(u,`<button class="btn s" data-a="accept" data-u="${esc(u.user)}">قبول</button><button class="btn g s" data-a="decline" data-u="${esc(u.user)}">رفض</button>`)).join(''):'')+
+      (o.outgoing.length?`<div class="mph2">طلبات مرسلة</div>`+o.outgoing.map(u=>urow(u,`<button class="btn g s" data-a="cancel" data-u="${esc(u.user)}">إلغاء الطلب</button>`)).join(''):'')
+      :'<div class="mut mpe">لا توجد طلبات</div>';
+    bindProfiles(b);
+  }catch(e){b.innerHTML=`<div class="mut mpe">${errMsg(e)}</div>`}
+}
+
+/* --- مجموعة جديدة --- */
+async function vNewGroup(){
+  const b=mbody();b.innerHTML='<div class="mut mpe">جارٍ التحميل…</div>';
+  try{
+    const o=await loadFr();if(M.view!=='newgroup')return;
+    b.innerHTML=`<label class="fld">اسم المجموعة<input id="mgn" maxlength="40" style="width:100%"></label><div class="mph2">اختر الأعضاء من أصدقائك</div>`+
+      (o.friends.length?o.friends.map(u=>`<label class="mpr mpg">${mav(u)}<span class="mpm"><b data-notr>${esc(u.name)}</b><span class="mut mps" dir="ltr" data-notr>@${esc(u.user)}</span></span><input type="checkbox" value="${esc(u.user)}" class="mgc"></label>`).join(''):'<div class="mut mpe">لا أصدقاء بعد. ابحث عن صديق باسم المستخدم وأرسل له طلباً.</div>')+
+      `<div class="msg" id="mge"></div><button class="btn wide" data-a="gcreate" style="margin-top:10px">إنشاء المجموعة</button>`;
+  }catch(e){b.innerHTML=`<div class="mut mpe">${errMsg(e)}</div>`}
+}
+
+/* --- معلومات المجموعة --- */
+async function vGInfo(){
+  const b=mbody();b.innerHTML='<div class="mut mpe">جارٍ التحميل…</div>';
+  try{
+    const [g,o]=await Promise.all([rpc('group_info',{p_group:+M.chat.ref}),loadFr()]);if(M.view!=='ginfo')return;
+    const inG=new Set(g.members.map(m=>m.user)),cand=o.friends.filter(u=>!inG.has(u.user));
+    b.innerHTML=`<div class="mph2">أعضاء المجموعة (${g.members.length})</div>`+g.members.map(m=>urow(m,m.owner?'<span class="mut">المالك</span>':m.me?'<span class="mut">أنت</span>':g.owner?`<button class="btn g s" data-a="gkick" data-u="${esc(m.user)}">طرد</button>`:'')).join('')+
+      `<div class="mph2">إضافة عضو</div>`+(cand.length?`<div class="row" style="flex-wrap:nowrap"><select id="gam" style="flex:1">${cand.map(u=>`<option value="${esc(u.user)}" data-notr>${esc(u.name)} (@${esc(u.user)})</option>`).join('')}</select><button class="btn s" data-a="gadd">إضافة</button></div>`:'<div class="mut mpe">لا يوجد أصدقاء لإضافتهم</div>')+
+      `<div class="msg" id="mge"></div><button class="btn g wide" data-a="gleave" style="margin-top:14px">مغادرة المجموعة</button>`;
+    bindProfiles(b);
+  }catch(e){b.innerHTML=`<div class="mut mpe">${errMsg(e)}</div>`}
+}
+
+/* --- نافذة المحادثة --- */
+function vChat(){
+  const c=M.chat,b=mbody();if(!c){M.view='chats';return vChats()}
+  const d=drv(c);let last=0,stop=false;
+  M.stop=()=>{stop=true;clearTimeout(M.timer)};
+  const alive=()=>!stop&&M.open&&M.view==='chat'&&!!$('#mcm');
+  const html=m=>{const t=new Date(m.ts);
+    return`<div class="cm ${m.me?'me':''}" data-mid="${m.id}">${avHtml(m)}<div class="cb"><div class="ch"><span>${nameHtml(m)}</span><span class="mut">${pad(t.getHours())}:${pad(t.getMinutes())}</span>${m.me?`<button class="cx" data-cd="${m.id}" aria-label="حذف الرسالة">✕</button>`:''}</div><div class="ct" data-notr>${esc(m.body)}</div></div></div>`};
+  b.innerHTML=`<div class="chat" style="height:100%"><div class="mut mpn">${c.kind==='dm'?'محادثة خاصة بينك وبين صديقك. كن لطيفاً 🤝':'محادثة خاصة بأعضاء هذه المجموعة فقط. كن لطيفاً 🤝'}</div>
+    <div class="cmsgs" id="mcm" aria-live="polite"><div class="mut ph" style="text-align:center">جارٍ التحميل…</div></div><div class="msg" id="mce"></div>
+    <div class="row" style="flex-wrap:nowrap"><input id="mci" maxlength="500" placeholder="اكتب رسالة…" autocomplete="off" aria-label="اكتب رسالة" style="flex:1;margin-top:0"><button class="btn" id="mcs">إرسال</button></div></div>`;
+  async function pull(first){
+    clearTimeout(M.timer);
+    try{
+      const r=await d.list(last),cm=$('#mcm');if(!cm||stop)return;
+      const near=first||cm.scrollHeight-cm.scrollTop-cm.clientHeight<90;
+      if(r.length){const ph=cm.querySelector('.ph');if(ph)ph.remove();r.forEach(m=>{if(m.id>last){last=m.id;cm.insertAdjacentHTML('beforeend',html(m))}});if(near)cm.scrollTop=cm.scrollHeight}
+      else if(first)cm.innerHTML='<div class="mut ph" style="text-align:center">لا رسائل بعد. ابدأ المحادثة 👋</div>';
+      const em=$('#mce');if(em)em.textContent='';
+      if(first||r.some(m=>!m.me))msgSummary();
+    }catch(e){const em=$('#mce');if(em)em.textContent=errMsg(e);if(first){const ph=document.querySelector('#mcm .ph');if(ph)ph.textContent='تعذّر تحميل الرسائل'}}
+    if(alive())M.timer=setTimeout(pull,document.hidden?15000:4000);
+  }
+  const send=async()=>{
+    const i=$('#mci'),v=i.value.trim();if(!v)return;
+    i.value='';$('#mcs').disabled=true;
+    try{await d.send(v);await pull()}catch(e){const em=$('#mce');if(em)em.textContent=errMsg(e);i.value=v}
+    const sd=$('#mcs');if(sd)sd.disabled=false;i.focus();
+  };
+  $('#mcs').onclick=send;$('#mci').onkeydown=e=>{if(e.key==='Enter')send()};
+  $('#mcm').onclick=async e=>{
+    const x=e.target.closest('[data-cd]');if(!x)return;
+    try{await d.del(+x.dataset.cd);const el=x.closest('.cm');if(el)el.remove()}catch(err){say(errMsg(err))}
+  };
+  pull(true);$('#mci').focus();
+}
+
+/* --- الأحداث (تفويض) --- */
+async function msgClick(e){
+  const t=e.target.closest('[data-a],[data-tab]');if(!t)return;
+  if(t.dataset.tab){M.view=t.dataset.tab;msgRender();return}
+  const a=t.dataset.a,u=t.dataset.u;
+  if(a==='close')return msgClose();
+  if(a==='back'){M.view=M.view==='ginfo'?'chat':'chats';msgRender();return}
+  if(a==='info'){M.view='ginfo';msgRender();return}
+  if(a==='newgroup'){M.view='newgroup';msgRender();return}
+  if(a==='open'){M.chat={kind:t.dataset.k,ref:t.dataset.r,title:t.dataset.t};M.view='chat';msgRender();return}
+  if(a==='dm'){M.chat={kind:'dm',ref:u,title:t.dataset.t};M.view='chat';msgRender();return}
+  if(a==='freq')return act(t,async()=>{const r=await rpc('friend_request',{p_user:u});say(r==='accepted'?'أصبحتما صديقين 🎉':'تم إرسال الطلب');if(M.run)M.run();vFriends()});
+  if(a==='accept')return act(t,async()=>{await rpc('friend_respond',{p_user:u,p_accept:true});say('أصبحتما صديقين 🎉');msgSummary();msgRender()});
+  if(a==='decline')return act(t,async()=>{await rpc('friend_respond',{p_user:u,p_accept:false});msgSummary();msgRender()});
+  if(a==='cancel')return act(t,async()=>{await rpc('friend_remove',{p_user:u});msgRender()});
+  if(a==='unfriend')return confirmBox('<b>حذف الصديق؟</b>',()=>act(t,async()=>{await rpc('friend_remove',{p_user:u});msgRender()}),'حذف');
+  if(a==='gcreate')return act(t,async()=>{
+    const n=$('#mgn').value.trim(),ms=[...$$('.mgc:checked',mbody())].map(x=>x.value);
+    try{const id=await rpc('group_create',{p_name:n,p_members:ms});say('تم إنشاء المجموعة');M.chat={kind:'group',ref:String(id),title:n};M.view='chat';msgRender()}
+    catch(err){const em=$('#mge');if(em)em.textContent=errMsg(err)}
+  });
+  if(a==='gadd')return act(t,async()=>{const sel=$('#gam');if(!sel)return;try{await rpc('group_add',{p_group:+M.chat.ref,p_user:sel.value});say('تمت إضافته');vGInfo()}catch(err){const em=$('#mge');if(em)em.textContent=errMsg(err)}});
+  if(a==='gkick')return act(t,async()=>{await rpc('group_kick',{p_group:+M.chat.ref,p_user:u});vGInfo()});
+  if(a==='gleave')return confirmBox('<b>مغادرة المجموعة؟</b>',()=>act(t,async()=>{await rpc('group_leave',{p_group:+M.chat.ref});M.chat=null;M.view='chats';msgSummary();msgRender()}),'غادر');
+}
 
 /* ---- start ---- */
 renderNav();render();renderAcct();
