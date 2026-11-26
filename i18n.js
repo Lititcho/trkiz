@@ -118,8 +118,6 @@ const ROWS=[
 ["يوماً","days","jours","ימים"],
 ["يوم","day","jour","יום"],
 ["أسبوع","week","semaine","שבוע"],
-["س","h","h","ש׳"],
-["د","min","min","דק׳"],
 /* ---- الحساب والدخول ---- */
 ["تسجيل الدخول","Log in","Se connecter","התחברות"],
 ["إنشاء حساب","Sign up","Créer un compte","יצירת חשבון"],
@@ -546,7 +544,6 @@ const ROWS=[
 ["افتح الرسائل","Open messages","Ouvrir les messages","פתח הודעות"],
 ["جارٍ الفتح…","Opening…","Ouverture…","פותח…"],
 ["أو","or","ou","או"],
-["ث","s","s","שנ׳"],
 ["هدف","goal","objectif","יעד"],
 ["فيديو","video","vidéo","סרטון"],
 ["يرجعها للوضع التلقائي","resets it to automatic","la remet en automatique","מחזיר אותו לאוטומטי"],
@@ -564,6 +561,7 @@ const ROWS=[
 ["لا عناصر","No items","Aucun objet","אין פריטים"],
 ["نفّذ","Run","Exécute","הרץ"],
 ["جديدة","new","nouveaux","חדשות"],
+["من","of","sur","מתוך"],
 ["الرسائل","Messages","Messages","הודעות"],
 ["الرسائل والأصدقاء","Messages & friends","Messages et amis","הודעות וחברים"],
 ["المحادثات","Chats","Discussions","שיחות"],
@@ -640,10 +638,12 @@ function build(lang){
   return maps[lang]={m,re,cache:new Map()};
 }
 let lang='ar';
+const UNITS={en:['h','min','s'],fr:['h','min','s'],he:['ש׳','דק׳','שנ׳']}; /* وحدات بعد الأرقام: س=ساعة د=دقيقة ث=ثانية */
 function tr(s){
   if(lang==='ar'||!s||!/[\u0600-\u06FF]/.test(s))return s;
   const M=maps[lang]||build(lang),c=M.cache.get(s);if(c!==undefined)return c;
-  let out=s.replace(M.re,x=>M.m.get(x));
+  const U=UNITS[lang];
+  let out=s.replace(/(\d)(\s*)([سدث])(?![\u0621-\u064A])/g,(m,d,sp,u)=>d+sp+(u==='س'?U[0]:u==='د'?U[1]:U[2])).replace(M.re,x=>M.m.get(x));
   out=out.replace(/[\u0640\u064B-\u0652]/g,'').replace(/؟/g,'?').replace(/،/g,',').replace(/؛/g,';').replace(/«/g,'“').replace(/»/g,'”');
   if(M.cache.size>3000)M.cache.clear();
   M.cache.set(s,out);return out;

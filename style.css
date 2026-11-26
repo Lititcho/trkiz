@@ -438,8 +438,8 @@ footer .lnk{font-size:inherit}
 [dir="rtl"] .acct .me{padding:4px 4px 4px 12px}
 
 /* ===== زر الرسائل العائم (يمين) + مساعد الموقع (يسار دائماً) ===== */
-#hb{inset-inline-end:auto!important;left:16px;width:46px;height:46px;font-size:20px}
-.hbp{inset-inline-end:auto!important;left:16px}
+#hb{inset-inline:16px auto!important;left:16px!important;right:auto!important;width:46px;height:46px;font-size:20px}
+.hbp{inset-inline:16px auto!important;left:16px!important;right:auto!important}
 #mf{position:fixed;right:16px;left:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:46;width:56px;height:56px;border-radius:50%;border:0;background:var(--g);color:var(--on-g);font-size:26px;cursor:pointer;box-shadow:var(--sh),0 8px 24px #0003;transition:transform .2s;display:grid;place-items:center}
 #mf:hover{transform:scale(1.07)}#mf.on{transform:scale(.94)}
 .mfb{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
@@ -472,3 +472,30 @@ footer .lnk{font-size:inherit}
 .mpn{font-size:12px;text-align:center}
 body.fm #mf,body.fm .mp{display:none!important}
 @media(max-width:480px){.mp{right:8px;width:calc(100vw - 16px)}}
+
+/* ===== ضبط الهيدر: لا التفاف ولا تراكب ===== */
+.nav{max-width:100%;min-width:0}
+.nav button{white-space:nowrap;padding:8px 14px;font-size:14px}
+.top-in{gap:10px}
+.logo{white-space:nowrap}
+.lngw{position:relative;flex:none}
+.lng{appearance:none;-webkit-appearance:none;padding:0 14px 0 2px;min-width:0;width:auto;max-width:110px}
+[dir="rtl"] .lng{padding:0 2px 0 14px}
+.lngw::after{content:"▾";font-size:11px;color:var(--mut);pointer-events:none;position:absolute;inset-inline-end:8px}
+.lng{padding-inline-end:12px!important}
+.acct{flex:none}
+@media(max-width:1180px){.logo .tag{display:none}.nav button{padding:8px 10px;font-size:13px}}
+@media(max-width:820px){.nav{justify-self:stretch}.nav button{flex:1 0 auto}}
+
+#mf{overflow:visible!important}
+footer{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+@media(max-width:480px){
+  .top-in{padding:8px 10px;gap:6px}
+  .logo{font-size:20px;gap:4px}.logo .mark{font-size:18px}
+  .tools{gap:4px}.acct{gap:4px}
+  .lngw{height:34px;padding:0 6px}.lng{font-size:12px;max-width:74px}
+  .acct .coin{padding:4px 8px}
+  .acct .icon{width:34px;height:34px}
+}
+
+@media(max-width:820px){.acct .me{padding:4px!important}}

@@ -55,10 +55,10 @@ async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(erro
 /* ---- subjects ---- */
 function mk(name){return{id:uid(),name,videos:[],items:[],cv:null,ci:null,focus:0,exam:null,tm:{total:25,rem:1500,run:false}}}
 function addSub(){const n=$('#ns').value.trim();if(!n||S.subs.length>=maxSubs())return;const s=mk(n);S.subs.push(s);S.active=s.id;save();render()}
-function askDel(id){const s=S.subs.find(x=>x.id===id);confirmBox(`<b>حذف «${esc(s.name)}»؟</b><p class="mut">سيتم حذف الفيديوهات والملفات والمؤقت الخاصة بهذه المادة نهائياً.</p>`,()=>{if(s.tm.run){s.tm.run=false;flush()}s.items.forEach(i=>i.k&&fdel(i.k));S.subs=S.subs.filter(x=>x!==s);if(S.active===id)S.active=S.subs[0]?S.subs[0].id:null;save();render()},'نعم، احذف')}
+function askDel(id){const s=S.subs.find(x=>x.id===id);confirmBox(`<b>حذف «<span data-notr>${esc(s.name)}</span>»؟</b><p class="mut">سيتم حذف الفيديوهات والملفات والمؤقت الخاصة بهذه المادة نهائياً.</p>`,()=>{if(s.tm.run){s.tm.run=false;flush()}s.items.forEach(i=>i.k&&fdel(i.k));S.subs=S.subs.filter(x=>x!==s);if(S.active===id)S.active=S.subs[0]?S.subs[0].id:null;save();render()},'نعم، احذف')}
 function renderBar(){
   let h='<span>📘 المواد:</span>';
-  S.subs.forEach(x=>h+=`<div class="chip ${x.id===S.active?'on':''}" data-sub="${x.id}">${esc(x.name)}<b data-del="${x.id}">✕</b></div>`);
+  S.subs.forEach(x=>h+=`<div class="chip ${x.id===S.active?'on':''}" data-sub="${x.id}"><span data-notr>${esc(x.name)}</span><b data-del="${x.id}">✕</b></div>`);
   const f=S.subs.length>=maxSubs()?'disabled':'';
   h+=`<span class="sp"></span><input id="ns" placeholder="مادة جديدة..." maxlength="30" ${f}><button class="btn o" id="as" ${f}>+ إضافة</button><span class="mut">${S.subs.length} / ${maxSubs()}</span>`;
   $('#bar').innerHTML=h;
@@ -99,7 +99,7 @@ function renderExam(){
 }
 function examModal(){
   const s=cur(),e=s.exam;
-  openModal(`<b style="font-size:20px">وضع الامتحان · ${esc(s.name)}</b>
+  openModal(`<b style="font-size:20px">وضع الامتحان · <span data-notr>${esc(s.name)}</span></b>
     <label class="fld">تاريخ الامتحان<input type="date" id="xd" min="${dayKey()}" value="${e?e.date:''}"></label>
     <label class="fld">كم ساعة تريد أن تذاكر هذه المادة قبله؟<input type="number" id="xh" min="1" max="500" value="${e?e.hours:20}"></label>
     <div class="msg" id="xm"></div>
@@ -254,7 +254,7 @@ let fvKey='',blobUrl=null;
 function icon(it){if(!it.k)return'🔗';const m=it.mime||'';return m.startsWith('image')?'🖼️':m.startsWith('video')?'🎞️':m.startsWith('audio')?'🎵':m.includes('pdf')?'📕':/word|document/.test(m)?'📘':/sheet|excel/.test(m)?'📗':/presentation|powerpoint/.test(m)?'📙':'📄'}
 function renderFL(){
   const s=cur();let h=s.items.length?'':'<p class="mut">لا توجد ملفات بعد.</p>';
-  s.items.forEach((it,i)=>{h+=`<div class="item ${s.ci===it.id?'on':''}" draggable="true" data-fi="${i}"><div class="th" style="width:40px;height:40px">${icon(it)}</div><div class="meta"><div>${esc(it.name)}</div><div class="mut">${it.k?(it.size/1048576).toFixed(2)+' MB':'رابط'}</div></div><div class="col"><button class="sm" data-fu="${i}">▲</button><button class="sm" data-fd="${i}">▼</button><button class="sm" data-fr="${i}">✕</button></div></div>`});
+  s.items.forEach((it,i)=>{h+=`<div class="item ${s.ci===it.id?'on':''}" draggable="true" data-fi="${i}"><div class="th" style="width:40px;height:40px">${icon(it)}</div><div class="meta"><div data-notr>${esc(it.name)}</div><div class="mut">${it.k?(it.size/1048576).toFixed(2)+' MB':'رابط'}</div></div><div class="col"><button class="sm" data-fu="${i}">▲</button><button class="sm" data-fd="${i}">▼</button><button class="sm" data-fr="${i}">✕</button></div></div>`});
   $('#fl').innerHTML=h;
   $$('[data-fi]').forEach(e=>{const i=+e.dataset.fi;
     e.onclick=()=>{s.ci=s.items[i].id;save();renderFL();showItem(s)};
@@ -610,7 +610,7 @@ async function pageFriends(){
   let h='<div class="card row" id="msghint"><span style="font-size:26px">💬</span><span class="mut" style="flex:1">طلبات الصداقة والمحادثات والمجموعات صارت في زر 💬 أسفل الصفحة.</span><button class="btn s" id="msgh">افتح الرسائل</button></div>'+refCard()+'<div class="two2"><div class="card"><h3>👥 فريقك</h3>';
   if(team){
     const goal=team.goal_hours*60,tot=team.members.reduce((a,m)=>a+m.minutes,0),p=Math.min(100,Math.round(tot/goal*100));
-    h+=`<div class="row"><b style="font-size:20px">${esc(team.name)}</b><span class="sp"></span><button class="btn g s" data-copy="${esc(inviteLink('team',team.code))}">نسخ رابط الدعوة</button></div>
+    h+=`<div class="row"><b style="font-size:20px" data-notr>${esc(team.name)}</b><span class="sp"></span><button class="btn g s" data-copy="${esc(inviteLink('team',team.code))}">نسخ رابط الدعوة</button></div>
       <div class="mut">رمز الفريق: <b dir="ltr">${esc(team.code)}</b></div>
       <div class="row" style="margin-top:12px"><span class="big sm">${p}%</span><span class="mut">${hm(tot*60)} من ${team.goal_hours} ساعة هذا الأسبوع</span></div>
       <div class="bar tall"><i style="width:${p}%"></i></div>${board(team.members)}
@@ -621,7 +621,7 @@ async function pageFriends(){
       <div class="cho"><b>الانضمام برمز</b><div class="row" style="margin-top:8px"><input id="f-tj" dir="ltr" placeholder="الرمز" maxlength="6" style="flex:1"><button class="btn" id="f-tjb">انضمام</button></div></div>`;
   }
   h+='</div><div class="card"><h3>⚔️ تحدّي صديق</h3>';
-  if(chs.length)h+=chs.map(c=>{const over=c.ends<dayKey(new Date(Date.now()));return`<div class="cho"><div class="row"><b>${esc(c.title)}</b><span class="mut">${over?'انتهى':'ينتهي '+esc(c.ends)}</span><span class="sp"></span><button class="btn g s" data-copy="${esc(inviteLink('ch',c.code))}">نسخ الدعوة</button></div>${board(c.members)}</div>`}).join('');
+  if(chs.length)h+=chs.map(c=>{const over=c.ends<dayKey(new Date(Date.now()));return`<div class="cho"><div class="row"><b data-notr>${esc(c.title)}</b><span class="mut">${over?'انتهى':'ينتهي '+esc(c.ends)}</span><span class="sp"></span><button class="btn g s" data-copy="${esc(inviteLink('ch',c.code))}">نسخ الدعوة</button></div>${board(c.members)}</div>`}).join('');
   else h+='<p class="mut">تنافسوا في عدد دقائق التركيز خلال فترة محددة. أنشئ تحدياً وأرسل الرابط لصديقك.</p>';
   h+=`<div class="cho"><b>تحدٍّ جديد</b><div class="row" style="margin-top:8px"><input id="f-cn" placeholder="اسم التحدي" maxlength="40" style="flex:1"><select id="f-cd" aria-label="المدة"><option value="3">3 أيام</option><option value="7" selected>7 أيام</option><option value="14">14 يوماً</option></select><button class="btn" id="f-cc">إنشاء</button></div></div>
     <div class="cho"><b>الانضمام برمز</b><div class="row" style="margin-top:8px"><input id="f-cj" dir="ltr" placeholder="الرمز" maxlength="6" style="flex:1"><button class="btn" id="f-cjb">انضمام</button></div></div></div></div>`;
@@ -1202,7 +1202,7 @@ async function adminFeedbackCard(el){
     box.className='';
     box.innerHTML=rows.length?rows.map(r=>`<div class="fbi ${r.status==='new'?'new':''}"><div class="row"><span class="tg">${FBK[r.kind]||FBK.other}</span><b>${esc(r.display_name||r.username||'—')}</b><span class="mut" dir="ltr">${r.username?'@'+esc(r.username):''}</span><span class="sp"></span><span class="mut">${esc(new Date(r.created_at).toLocaleString('ar'))}</span></div>
       <div class="mut" dir="ltr" style="text-align:start">${esc(r.email||'')}${r.page?' · '+esc(r.page):''}</div>
-      <div class="fbt">${esc(r.body)}</div>
+      <div class="fbt" data-notr>${esc(r.body)}</div>
       <div class="row">${r.status==='new'?`<button class="btn g s" data-fs="read" data-id="${r.id}">✓ تمت القراءة</button>`:''}<button class="btn g s" data-fs="delete" data-id="${r.id}">🗑 حذف</button></div></div>`).join(''):'<div class="mut">لا توجد ملاحظات بعد.</div>';
   };
   $('#afc').onclick=async e=>{
