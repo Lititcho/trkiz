@@ -1087,11 +1087,12 @@ async function pageAdmin(){
   <div class="card"><h3>🛡️ لوحة الإدارة الشاملة</h3>
     <div class="adst"><div><b>${st.users}</b><span class="mut">مستخدم</span></div><div><b>${st.new_today}</b><span class="mut">جدد اليوم</span></div><div><b>${st.active_today}</b><span class="mut">نشطون اليوم</span></div><div><b>${st.hours}</b><span class="mut">ساعة تركيز</span></div></div>
   </div>
-  <div class="card"><h3>🏆 التحكم في الدوريات (إدخال أشخاص باليوزر نيم)</h3>
+  <div class="card"><h3>🏆 التحكم في الدوريات (إدخال أو سحب أشخاص باليوزر نيم)</h3>
     <div class="row">
       <input id="alg-un" dir="ltr" placeholder="اسم المستخدم (username)" style="flex:1">
       <select id="alg-tier">${TIERS.map((t,i)=>`<option value="${i}">${t[0]} الدوري ${t[1]}</option>`).join('')}</select>
       <button class="btn" id="alg-add">إدخال للدوري</button>
+      <button class="btn o" id="alg-pull" title="ينقله مباشرة إلى نفس مجموعتك الأسبوعية">🧲 اسحبه لدوريي</button>
     </div>
   </div>
   <div class="card">
@@ -1117,6 +1118,12 @@ async function pageAdmin(){
     if(!un){say('اكتب اسم المستخدم أولاً');return}
     await rpc('admin_league_add_user',{p_username:un,p_tier:tr});
     $('#alg-un').value='';say('تم إدخال '+un+' إلى الدوري بنجاح 🏆');adminLoadAllUsers('');
+  });
+  $('#alg-pull').onclick=()=>act($('#alg-pull'),async()=>{
+    const un=$('#alg-un').value.trim();
+    if(!un){say('اكتب اسم المستخدم أولاً');return}
+    await rpc('admin_pull_user_to_my_league',{p_username:un});
+    $('#alg-un').value='';say('تم سحب '+un+' إلى مجموعتك في الدوري بنجاح 🏆');adminLoadAllUsers('');
   });
   $('#all-u-btn').onclick=()=>adminLoadAllUsers($('#aq').value);
   $('#ago').onclick=()=>adminLoadAllUsers($('#aq').value);
@@ -1159,6 +1166,7 @@ function renderAdminUsersList(q){
     <div class="mut" style="margin:6px 0">${COIN} ${u.coins} · ${TIERS[u.tier]?TIERS[u.tier][0]+' '+TIERS[u.tier][1]:'—'} · ⏱ ${u.minutes||0} د${u.bonus?` · مكافأة الدوري ${u.bonus>0?'+':''}${u.bonus}`:''}</div>
     <div class="row">
       <button class="btn s" data-a="editall" data-i="${idx}">✏️ تعديل شامل</button>
+      <button class="btn o s" data-a="pull_me" data-i="${idx}">🧲 لدوريي</button>
       <button class="btn g s" data-a="coins" data-i="${idx}">العملات</button>
       <button class="btn g s" data-a="badges" data-i="${idx}">الشارات</button>
       <button class="btn g s" data-a="bonus" data-i="${idx}">نقاط الدوري</button>
@@ -1198,6 +1206,7 @@ function adminAct(a,u){
       };
     });
   }
+  else if(a==='pull_me')confirmBox(`<b>سحب ${esc(u.username)} إلى مجموعتك في الدوري؟</b><p class="mut">سيتم نقله من دوريه الحالي ووضعه معك في نفس المجموعة فوراً.</p>`,async()=>{try{await rpc('admin_pull_user_to_my_league',{p_username:u.username});say('تم سحب '+u.username+' إلى دوريك 🏆');refresh()}catch(e){say(errMsg(e))}},'نعم، اسحبه');
   else if(a==='coins')askBox('تعديل عملات '+u.username,'الكمية (موجب للإضافة، سالب للخصم)','0',async v=>{const n=parseInt(v,10);if(!n)throw new Error('bad');await rpc('admin_give_coins',{p_user:u.id,p_amount:n});say('تم التعديل');refresh()},'num');
   else if(a==='bonus')askBox('نقاط الدوري لـ '+u.username,'دقائق مضافة لترتيبه هذا الأسبوع (0 للإلغاء)',u.bonus||0,async v=>{await rpc('admin_league_bonus',{p_user:u.id,p_minutes:parseInt(v,10)||0});say('تم التعديل');refresh()},'num');
   else if(a==='ban')confirmBox(`<b>${u.banned?'رفع الحظر عن':'حظر'} ${esc(u.username)}؟</b><p class="mut">المحظور لا تُسجَّل جلساته ولا يظهر في الدوري.</p>`,async()=>{try{await rpc('admin_ban',{p_user:u.id,p_banned:!u.banned});say('تم');refresh()}catch(e){say(errMsg(e))}},'تأكيد');
@@ -1663,52 +1672,80 @@ if(sb){
 
 
 /* =====================================================
-   الذكاء الاصطناعي كـ Extension جانبي على يمين الصفحة
+   الذكاء الاصطناعي (يعمل بسلاسة بدون حظر iframe ولا إيقاف المؤقت)
    ===================================================== */
 let drawerAI=localStorage.getItem('trkiz.ai')||'chatgpt';
+const AI_BOTS=[
+  {id:'chatgpt',name:'ChatGPT',by:'OpenAI',color:'#10a37f',url:'https://chatgpt.com/',q:'https://chatgpt.com/?q='},
+  {id:'claude',name:'Claude',by:'Anthropic',color:'#d97757',url:'https://claude.ai/new',q:'https://claude.ai/new?q='},
+  {id:'gemini',name:'Gemini',by:'Google',color:'#4285f4',url:'https://gemini.google.com/app',q:null}
+];
+
+function launchAIPopup(bot,question){
+  let targetUrl=bot.url;
+  if(question){
+    try{navigator.clipboard.writeText(question)}catch(e){}
+    if(bot.q&&question.length<1500)targetUrl=bot.q+encodeURIComponent(question);
+  }
+  const w=Math.min(480,window.screen.availWidth-40);
+  const h=Math.min(720,window.screen.availHeight-60);
+  const left=window.screen.availWidth-w-20;
+  const win=window.open(targetUrl,'trkiz_ai_win',`width=${w},height=${h},left=${left},top=40,resizable=yes,scrollbars=yes`);
+  if(!win)window.open(targetUrl,'_blank','noopener');
+  say(question?'تم نسخ سؤالك وفتح '+bot.name+' (ألصقه بـ Ctrl+V إن لزم)':'تم فتح '+bot.name+' في نافذة جانبية دون إيقاف المؤقت');
+}
+
 function openAIDrawer(){
   const dr=$('#ai-drawer');if(!dr)return;
   dr.hidden=false;renderAIDrawer();
 }
 if($('#aid-close'))$('#aid-close').onclick=()=>{$('#ai-drawer').hidden=true};
+
 function renderAIDrawer(){
   const tabs=$('#aid-tabs'),body=$('#aid-body');if(!tabs||!body)return;
-  const bots=[
-    {id:'chatgpt',name:'ChatGPT',url:'https://chatgpt.com/',q:'https://chatgpt.com/?q='},
-    {id:'claude',name:'Claude',url:'https://claude.ai/new',q:'https://claude.ai/new?q='},
-    {id:'gemini',name:'Gemini',url:'https://gemini.google.com/app',q:null}
-  ];
-  tabs.innerHTML=bots.map(b=>`<button type="button" class="${drawerAI===b.id?'on':''}" data-dai="${b.id}">${b.name}</button>`).join('');
-  const curBot=bots.find(b=>b.id===drawerAI)||bots[0];
+  tabs.innerHTML=AI_BOTS.map(b=>`<button type="button" class="${drawerAI===b.id?'on':''}" data-dai="${b.id}">${b.name}</button>`).join('');
+  const curBot=AI_BOTS.find(b=>b.id===drawerAI)||AI_BOTS[0];
   const s=cur(),subj=s?s.name:'دروسي';
   body.innerHTML=`
-    <div class="mut" style="font-size:12px">مفتوح على جانب الصفحة دون إيقاف المؤقت.</div>
+    <div class="card" style="margin:0;padding:12px;background:var(--bg)">
+      <div class="row" style="margin-bottom:6px">
+        <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${curBot.color}"></span>
+        <b>مساعد ${curBot.name}</b>
+        <span class="mut">(${curBot.by})</span>
+      </div>
+      <p class="mut" style="margin:0;font-size:12.5px">مؤقت المذاكرة سيبقى شغالاً في الخلفية ولن يتوقف عند فتح المساعد.</p>
+    </div>
+    <div class="mut" style="font-size:12px;margin-top:4px">أوامر سريعة لمادة «${esc(subj)}»:</div>
     <div class="aip">
-      <button class="chip" data-dq="اشرح لي ببساطة في ${esc(subj)}: ">💡 شرح</button>
-      <button class="chip" data-dq="لخّص لي أهم النقاط في ${esc(subj)}: ">📝 تلخيص</button>
-      <button class="chip" data-dq="اختبرني بـ 5 أسئلة في ${esc(subj)} مع الحل">❓ اختبار</button>
+      <button class="chip" data-dq="اشرح لي ببساطة هذا الدرس في ${esc(subj)}: ">💡 شرح مبسط</button>
+      <button class="chip" data-dq="لخّص لي أهم النقاط والقوانين في ${esc(subj)}: ">📝 تلخيص</button>
+      <button class="chip" data-dq="اختبرني بـ 5 أسئلة تدريجية في ${esc(subj)} وانتظر إجابتي ثم صححها.">❓ اختبار تفاعلي</button>
+      <button class="chip" data-dq="أعطني تمريناً تطبيقياً مع الحل المفصل في ${esc(subj)} حول: ">✍️ تمرين محلول</button>
     </div>
-    <textarea id="aid-q" rows="3" placeholder="اكتب سؤالك هنا…"></textarea>
+    <textarea id="aid-q" rows="5" placeholder="اكتب سؤالك أو الصق نص الدرس هنا…"></textarea>
     <div class="row">
-      <button class="btn s" id="aid-send">إرسال / تحديث</button>
-      <button class="btn g s" id="aid-copy">📋 نسخ</button>
+      <button class="btn" id="aid-send" style="flex:1">🚀 اسأل ${curBot.name} الآن</button>
+      <button class="btn g" id="aid-copy" title="نسخ النص">📋 نسخ</button>
     </div>
-    <iframe class="aid-frame" id="aid-if" src="${curBot.url}" allow="clipboard-read; clipboard-write"></iframe>
+    <div class="mut" style="font-size:12px;text-align:center;margin-top:4px">
+      يتم نسخ سؤالك تلقائياً وفتح <b>${curBot.name}</b> في نافذة جانبية مخصصة للدراسة.
+    </div>
   `;
   tabs.onclick=e=>{
     const b=e.target.closest('[data-dai]');if(!b)return;
     drawerAI=b.dataset.dai;localStorage.setItem('trkiz.ai',drawerAI);renderAIDrawer();
   };
   body.onclick=e=>{
-    const c=e.target.closest('[data-dq]');if(c){const q=$('#aid-q');q.value=c.dataset.dq;q.focus()}
+    const c=e.target.closest('[data-dq]');
+    if(c){const q=$('#aid-q');q.value=c.dataset.dq;q.focus()}
   };
-  $('#aid-copy').onclick=()=>{navigator.clipboard.writeText($('#aid-q').value).catch(()=>{});say('تم نسخ السؤال')};
+  $('#aid-copy').onclick=()=>{
+    const v=$('#aid-q').value;
+    if(!v.trim()){say('اكتب نصاً أولاً');return}
+    navigator.clipboard.writeText(v).catch(()=>{});say('تم نسخ النص ✓');
+  };
   $('#aid-send').onclick=()=>{
     const txt=$('#aid-q').value.trim();
-    if(txt){
-      navigator.clipboard.writeText(txt).catch(()=>{});
-      if(curBot.q)$('#aid-if').src=curBot.q+encodeURIComponent(txt);
-      else say('تم نسخ سؤالك، الصقه داخل Gemini (Ctrl+V)');
-    }
+    launchAIPopup(curBot,txt);
   };
 }
