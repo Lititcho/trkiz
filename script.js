@@ -145,7 +145,17 @@ async function flush(){
   catch(e){pend.sec+=sec;nextTry=Date.now()+30000}
   finally{flushing=false}
 }
-let rt=0;function afterLog(){clearTimeout(rt);rt=setTimeout(async()=>{if(!user)return;try{await syncRewards();await loadProgress();syncBadges();renderStrip();if(S.nav==='progress')renderProgress($('#pg-progress'))}catch(e){}},800)}
+async function checkHourlyBox(){
+  if(!user||!sb)return;
+  try{
+    const r=await rpc('claim_hourly_box');
+    if(r&&r.claimed){
+      await loadProfile();renderAcct();
+      openModal(`<div class="boxr"><div class="boxi open" style="font-size:64px">🎁</div><h3>🎉 أتممت ساعة دراسة كاملة!</h3><p class="mut">مكافأة الصندوق العشوائي:</p><div class="bigcoin">${COIN} <b>+${r.coins}</b></div>${r.rare?'<div class="tg" style="margin-top:8px">🌟 مكافأة نادرة!</div>':''}<button class="btn wide" id="hbx-ok" style="margin-top:16px">رائع، استمرار</button></div>`,()=>{$('#hbx-ok').onclick=closeModal});
+    }
+  }catch(e){}
+}
+let rt=0;function afterLog(){clearTimeout(rt);rt=setTimeout(async()=>{if(!user)return;try{await syncRewards();await checkHourlyBox();await loadProgress();syncBadges();renderStrip();if(S.nav==='progress')renderProgress($('#pg-progress'))}catch(e){}},800)}
 function done(s){
   if(s.id===S.active){if(frame)cmd(frame,'pauseVideo');$$('#fv video,#fv audio').forEach(m=>m.pause());renderTimer()}
   beep();
@@ -665,15 +675,34 @@ async function showProfile(un,isMe){
   if(!un||un===ANON){say('هذا الحساب خاص');return}
   openModal('<div class="mut" style="text-align:center;padding:20px 0">جارٍ التحميل…</div>');
   let p=null;
-  try{p=isMe&&prof?{...prof,badges:earned()}:await rpc('public_profile',{p_username:un})}catch(e){}
+  try{p=await rpc('public_profile_full',{p_username:un})}catch(e){}
+  if(!p){try{p=isMe&&prof?{...prof,badges:earned()}:await rpc('public_profile',{p_username:un})}catch(e){}}
   const card=$('#ov .modal:not(.out) .card');if(!card)return;
-  if(!p){card.innerHTML='<p style="text-align:center">تعذّر عرض هذا الملف (قد يكون خاصاً).</p><button class="btn g wide" id="pc">إغلاق</button>';$('#pc').onclick=closeModal;return}
-  const ids=p.badges||[],list=allBadges().filter(b=>ids.includes(b[0]));
-  card.innerHTML=`<div class="pf">${avHtml(p,'xl')}<h3>${nameHtml(p,p.display_name||p.username)}</h3><div class="mut" dir="ltr">@${esc(p.username)}</div></div>
-    <div class="mut" style="text-align:center;margin:12px 0">🏅 ${list.length} من ${allBadges().length} شارة</div>
+  if(!p){card.innerHTML='<p style="text-align:center">تعذّر عرض هذا الملف.</p><button class="btn g wide" id="pc">إغلاق</button>';$('#pc').onclick=closeModal;return}
+  const ids=p.badges||[],admB=p.admin_badges||[],hidB=p.hidden_badges||[];
+  const list=allBadges().filter(b=>!hidB.includes(b[0])&&(ids.includes(b[0])||admB.includes(b[0])));
+  const t=TIERS[p.tier]||TIERS[0];
+  let chatAction='';
+  if(!isMe&&user){
+    if(p.rel==='friends')chatAction=`<button class="btn wide" id="pf-chat" style="margin-top:10px">💬 محادثة مباشرة (شات)</button>`;
+    else if(p.rel==='sent')chatAction=`<button class="btn g wide" disabled style="margin-top:10px">⏳ بانتظار قبول الصداقة لفتح الشات</button>`;
+    else if(p.rel==='received')chatAction=`<button class="btn wide" id="pf-acc" style="margin-top:10px">✅ قبول الصداقة وبدء الشات</button>`;
+    else chatAction=`<button class="btn o wide" id="pf-add" style="margin-top:10px">➕ أضف صديقاً لفتح الشات</button>`;
+  }
+  card.innerHTML=`<div class="pf">${avHtml(p,'xl')}<h3>${nameHtml(p,p.display_name||p.username)} ${p.is_admin?'<span class="tg">مشرف</span>':''}</h3><div class="mut" dir="ltr">@${esc(p.username)} · ${t[0]} ${t[1]}</div></div>
+    <div class="pf-stats">
+      <div><b>${p.level||1}</b><span class="mut">المستوى (${p.xp||0} XP)</span></div>
+      <div><b>${hm((p.total_minutes||0)*60)}</b><span class="mut">وقت الدراسة</span></div>
+      <div><b>${p.coins!=null?p.coins:0}</b><span class="mut">العملات</span></div>
+    </div>
+    ${chatAction}
+    <div class="mut" style="text-align:center;margin:12px 0 6px">🏅 ${list.length} من ${allBadges().length} شارة</div>
     ${list.length?`<div class="badges pb">${list.map(b=>`<div class="bd got" title="${esc(b[3])}"><span class="e">${b[1]}</span><b>${esc(b[2])}</b></div>`).join('')}</div>`:'<p class="mut" style="text-align:center">لا توجد شارات بعد.</p>'}
     <button class="btn g wide" id="pc" style="margin-top:14px">إغلاق</button>`;
   $('#pc').onclick=closeModal;
+  if($('#pf-chat'))$('#pf-chat').onclick=()=>{closeModal();M.chat={kind:'dm',ref:p.username,title:p.display_name||p.username};msgOpen('chat')};
+  if($('#pf-add'))$('#pf-add').onclick=async()=>{try{const r=await rpc('friend_request',{p_user:p.username});say(r==='accepted'?'أصبحتما صديقين 🎉':'تم إرسال طلب الصداقة');showProfile(p.username,false)}catch(e){say(errMsg(e))}};
+  if($('#pf-acc'))$('#pf-acc').onclick=async()=>{try{await rpc('friend_respond',{p_user:p.username,p_accept:true});say('أصبحتما صديقين 🎉');showProfile(p.username,false)}catch(e){say(errMsg(e))}};
 }
 
 /* ---- صورة الملف الشخصي: قص مربع + تصغير 256px ---- */
@@ -835,27 +864,45 @@ function adminShopCard(el){
     act(b,async()=>{await rpc('admin_set_item',{p_id:id,p_price:parseInt(c.querySelector(`[data-p="${id}"]`).value,10)||0,p_active:c.querySelector(`[data-ac="${id}"]`).checked});await loadShop();say('تم الحفظ')})};
 }
 
-/* ---- أصوات المؤقت (WebAudio، بدون ملفات) ---- */
-const AMB={ctx:null,on:false,id:'',src:null,lfo:null};
+/* ---- أصوات المؤقت والتحكم في أصوات الدراسة (WebAudio) ---- */
+const AMB={ctx:null,on:false,id:'',src:null,lfo:null,gain:null};
+let ambVol=+(localStorage.getItem('trkiz.ambVol')||50)/100;
+let ambPick=localStorage.getItem('trkiz.ambPick')||'';
 const aCtx=()=>{const c=AMB.ctx||(AMB.ctx=new (window.AudioContext||window.webkitAudioContext)());if(c.resume)c.resume();return c};
 function noiseBuf(c,brown){const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;if(brown){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}return b}
 function ambStart(id){
   try{
     const c=aCtx(),src=c.createBufferSource(),g=c.createGain();
     src.buffer=noiseBuf(c,id!=='sd_rain');src.loop=true;let lfo=null;
-    if(id==='sd_rain'){const hp=c.createBiquadFilter(),lp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;lp.type='lowpass';lp.frequency.value=9000;src.connect(hp);hp.connect(lp);lp.connect(g);g.gain.value=.07}
-    else if(id==='sd_ocean'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;src.connect(lp);lp.connect(g);g.gain.value=.1;lfo=c.createOscillator();lfo.frequency.value=.09;const lg=c.createGain();lg.gain.value=.08;lfo.connect(lg);lg.connect(g.gain)}
-    else{const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.7;src.connect(bp);bp.connect(g);g.gain.value=.12;lfo=c.createOscillator();lfo.frequency.value=.15;const lg=c.createGain();lg.gain.value=250;lfo.connect(lg);lg.connect(bp.frequency)}
-    g.connect(c.destination);src.start();if(lfo)lfo.start();
-    Object.assign(AMB,{on:true,id,src,lfo});
+    if(id==='sd_rain'){const hp=c.createBiquadFilter(),lp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;lp.type='lowpass';lp.frequency.value=9000;src.connect(hp);hp.connect(lp);lp.connect(g)}
+    else if(id==='sd_ocean'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;src.connect(lp);lp.connect(g);lfo=c.createOscillator();lfo.frequency.value=.09;const lg=c.createGain();lg.gain.value=.08;lfo.connect(lg);lg.connect(g.gain)}
+    else{const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=id==='sd_brown'?280:500;bp.Q.value=.7;src.connect(bp);bp.connect(g);if(id!=='sd_brown'){lfo=c.createOscillator();lfo.frequency.value=.15;const lg=c.createGain();lg.gain.value=250;lfo.connect(lg);lg.connect(bp.frequency)}}
+    g.gain.value=ambVol*0.25;g.connect(c.destination);src.start();if(lfo)lfo.start();
+    Object.assign(AMB,{on:true,id,src,lfo,gain:g});
   }catch(e){}
 }
-function ambStop(){try{AMB.src&&AMB.src.stop();AMB.lfo&&AMB.lfo.stop()}catch(e){}AMB.on=false;AMB.id='';AMB.src=AMB.lfo=null}
+function ambStop(){try{AMB.src&&AMB.src.stop();AMB.lfo&&AMB.lfo.stop()}catch(e){}AMB.on=false;AMB.id='';AMB.src=AMB.lfo=AMB.gain=null}
 function ambSync(running){
-  const id=user?eqId('sound'):'';
+  const id=ambPick||(user?eqId('sound'):'');
   if(running&&id){if(!AMB.on||AMB.id!==id){ambStop();ambStart(id)}}
   else if(AMB.on)ambStop();
 }
+function initAudioControls(){
+  const sel=$('#amb-sel'),vol=$('#amb-vol');if(!sel||!vol)return;
+  sel.value=ambPick;vol.value=Math.round(ambVol*100);
+  sel.onchange=()=>{
+    ambPick=sel.value;localStorage.setItem('trkiz.ambPick',ambPick);
+    const running=S.subs.some(s=>s.tm&&s.tm.run);
+    ambStop();
+    if(ambPick&&running)ambStart(ambPick);
+    else if(ambPick){ambStart(ambPick);setTimeout(()=>{if(!S.subs.some(s=>s.tm&&s.tm.run))ambStop()},2000)}
+  };
+  vol.oninput=()=>{
+    ambVol=(+vol.value)/100;localStorage.setItem('trkiz.ambVol',vol.value);
+    if(AMB.gain&&AMB.ctx)AMB.gain.gain.setTargetAtTime(ambVol*0.25,AMB.ctx.currentTime,0.05);
+  };
+}
+initAudioControls();
 function playAlert(){
   const id=user?eqId('alert'):'';if(!id)return beepDefault();
   const P={al_bell:[[660,0,1.6,'sine'],[1320,0,1.1,'sine'],[1980,0,.6,'sine'],[660,.8,1.6,'sine'],[1320,.8,1.1,'sine']],
@@ -983,7 +1030,7 @@ setInterval(()=>{
 },30000);
 
 /* ---- one-time bindings ---- */
-$$('[data-nav]').forEach(e=>e.onclick=()=>go(e.dataset.nav));
+$$('[data-nav]').forEach(e=>e.onclick=()=>{if(e.dataset.nav==='ai')return openAIDrawer();go(e.dataset.nav)});
 $$('[data-pre]').forEach(e=>e.onclick=()=>setTotal(+e.dataset.pre));
 $('#tc').onchange=e=>{let n=Math.round(+e.target.value);if(!(n>=1))n=1;if(n>240)n=240;setTotal(n)};
 $('#fmb').onclick=fmToggle;
@@ -1037,11 +1084,19 @@ async function pageAdmin(){
   adBadges=cb||[];
   const f=FLAGS;
   el.innerHTML=`
-  <div class="card"><h3>🛡️ لوحة الإدارة</h3>
+  <div class="card"><h3>🛡️ لوحة الإدارة الشاملة</h3>
     <div class="adst"><div><b>${st.users}</b><span class="mut">مستخدم</span></div><div><b>${st.new_today}</b><span class="mut">جدد اليوم</span></div><div><b>${st.active_today}</b><span class="mut">نشطون اليوم</span></div><div><b>${st.hours}</b><span class="mut">ساعة تركيز</span></div></div>
   </div>
-  <div class="card"><h3>👥 المستخدمون</h3>
-    <div class="row"><input id="aq" placeholder="ابحث باسم المستخدم أو الاسم أو الإيميل" style="flex:1"><button class="btn" id="ago">بحث</button></div>
+  <div class="card"><h3>🏆 التحكم في الدوريات (إدخال أشخاص باليوزر نيم)</h3>
+    <div class="row">
+      <input id="alg-un" dir="ltr" placeholder="اسم المستخدم (username)" style="flex:1">
+      <select id="alg-tier">${TIERS.map((t,i)=>`<option value="${i}">${t[0]} الدوري ${t[1]}</option>`).join('')}</select>
+      <button class="btn" id="alg-add">إدخال للدوري</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row"><h3 style="margin:0">👥 قائمة مستخدمي الموقع (<span id="ucnt">0</span>)</h3><span class="sp"></span><button class="btn g s" id="all-u-btn">🔄 تحديث القائمة</button></div>
+    <div class="row" style="margin-top:10px"><input id="aq" placeholder="ابحث أو صفِّ باسم المستخدم أو الاسم أو الإيميل" style="flex:1"><button class="btn" id="ago">بحث</button></div>
     <div id="au" class="adl"></div>
   </div>
   <div class="two2">
@@ -1057,9 +1112,17 @@ async function pageAdmin(){
       <button class="btn wide" id="fs">حفظ الإعدادات</button><div class="msg" id="fm"></div>
     </div>
   </div>`;
-  $('#ago').onclick=()=>adminSearch($('#aq').value);
-  $('#aq').onkeydown=e=>{if(e.key==='Enter')adminSearch($('#aq').value)};
-  adminSearch('');adminShopCard(el);adminFeedbackCard(el);
+  $('#alg-add').onclick=()=>act($('#alg-add'),async()=>{
+    const un=$('#alg-un').value.trim(),tr=+$('#alg-tier').value;
+    if(!un){say('اكتب اسم المستخدم أولاً');return}
+    await rpc('admin_league_add_user',{p_username:un,p_tier:tr});
+    $('#alg-un').value='';say('تم إدخال '+un+' إلى الدوري بنجاح 🏆');adminLoadAllUsers('');
+  });
+  $('#all-u-btn').onclick=()=>adminLoadAllUsers($('#aq').value);
+  $('#ago').onclick=()=>adminLoadAllUsers($('#aq').value);
+  $('#aq').oninput=()=>renderAdminUsersList($('#aq').value);
+  $('#aq').onkeydown=e=>{if(e.key==='Enter')adminLoadAllUsers($('#aq').value)};
+  adminLoadAllUsers('');adminShopCard(el);adminFeedbackCard(el);
   $$('[data-bdel]',el).forEach(b=>b.onclick=()=>confirmBox('<b>حذف هذه الشارة من الجميع؟</b>',async()=>{try{await rpc('admin_delete_badge',{p_id:b.dataset.bdel});CUSTOM=CUSTOM.filter(x=>x[0]!==b.dataset.bdel);pageAdmin()}catch(e){say(errMsg(e))}},'حذف'));
   $('#bad').onclick=async()=>{
     const n=$('#bn').value.trim(),e=$('#be').value.trim(),m=$('#bm');
@@ -1077,23 +1140,70 @@ async function pageAdmin(){
     }catch(x){m.className='msg';m.textContent=errMsg(x)}
   };
 }
-async function adminSearch(q){
-  const box=$('#au');if(!box)return;box.innerHTML='<div class="mut">جارٍ البحث…</div>';
-  try{adUsers=await rpc('admin_find_users',{p_q:q||''})}catch(e){box.innerHTML=`<div class="msg">${errMsg(e)}</div>`;return}
-  if(!adUsers.length){box.innerHTML='<div class="mut">لا نتائج.</div>';return}
-  box.innerHTML=adUsers.map((u,i)=>`<div class="adu"><div class="row">${avHtml(u)}<div class="meta"><div><b>${esc(u.display_name||u.username)}</b> <span class="mut" dir="ltr">@${esc(u.username)}</span>${u.is_admin?' <span class="tg">مشرف</span>':''}${u.banned?' <span class="tg red">محظور</span>':''}</div><div class="mut" dir="ltr" style="text-align:start">${esc(u.email||'')}</div></div></div>
-    <div class="mut" style="margin:6px 0">${COIN} ${u.coins} · ${TIERS[u.tier]?TIERS[u.tier][0]+' '+TIERS[u.tier][1]:'—'} · ⏱ ${u.minutes} د${u.bonus?` · مكافأة الدوري ${u.bonus>0?'+':''}${u.bonus}`:''}</div>
-    <div class="row"><button class="btn g s" data-a="coins" data-i="${i}">العملات</button><button class="btn g s" data-a="badges" data-i="${i}">الشارات</button><button class="btn g s" data-a="bonus" data-i="${i}">نقاط الدوري</button><button class="btn g s" data-a="tier" data-i="${i}">المستوى</button><button class="btn g s" data-a="ban" data-i="${i}">${u.banned?'رفع الحظر':'حظر'}</button></div></div>`).join('');
+async function adminLoadAllUsers(filterQ){
+  const box=$('#au');if(!box)return;box.innerHTML='<div class="mut">جارٍ تحميل قائمة المستخدمين…</div>';
+  try{
+    adUsers=await rpc('admin_all_users',{p_limit:500});
+  }catch(e){
+    try{adUsers=await rpc('admin_find_users',{p_q:''})}catch(e2){box.innerHTML=`<div class="msg">${errMsg(e2)}</div>`;return}
+  }
+  renderAdminUsersList(filterQ||'');
+}
+function renderAdminUsersList(q){
+  const box=$('#au');if(!box)return;
+  const s=(q||'').trim().toLowerCase();
+  const list=s?adUsers.filter(u=>(u.username||'').toLowerCase().includes(s)||(u.display_name||'').toLowerCase().includes(s)||(u.email||'').toLowerCase().includes(s)):adUsers;
+  const cnt=$('#ucnt');if(cnt)cnt.textContent=list.length;
+  if(!list.length){box.innerHTML='<div class="mut">لا يوجد مستخدمون مطابقون.</div>';return}
+  box.innerHTML=list.map(u=>{const idx=adUsers.indexOf(u);return`<div class="adu"><div class="row">${avHtml(u)}<div class="meta"><div><b>${esc(u.display_name||u.username)}</b> <span class="mut" dir="ltr">@${esc(u.username)}</span>${u.is_admin?' <span class="tg">مشرف</span>':''}${u.banned?' <span class="tg red">محظور</span>':''}</div><div class="mut" dir="ltr" style="text-align:start">${esc(u.email||'')}</div></div></div>
+    <div class="mut" style="margin:6px 0">${COIN} ${u.coins} · ${TIERS[u.tier]?TIERS[u.tier][0]+' '+TIERS[u.tier][1]:'—'} · ⏱ ${u.minutes||0} د${u.bonus?` · مكافأة الدوري ${u.bonus>0?'+':''}${u.bonus}`:''}</div>
+    <div class="row">
+      <button class="btn s" data-a="editall" data-i="${idx}">✏️ تعديل شامل</button>
+      <button class="btn g s" data-a="coins" data-i="${idx}">العملات</button>
+      <button class="btn g s" data-a="badges" data-i="${idx}">الشارات</button>
+      <button class="btn g s" data-a="bonus" data-i="${idx}">نقاط الدوري</button>
+      <button class="btn g s" data-a="tier" data-i="${idx}">الدوري</button>
+      <button class="btn g s" data-a="ban" data-i="${idx}">${u.banned?'رفع الحظر':'حظر'}</button>
+    </div></div>`}).join('');
   $$('[data-a]',box).forEach(b=>b.onclick=()=>adminAct(b.dataset.a,adUsers[+b.dataset.i]));
 }
 function adminAct(a,u){
-  const refresh=()=>adminSearch($('#aq')?$('#aq').value:'');
-  if(a==='coins')askBox('تعديل عملات '+u.username,'الكمية (موجب للإضافة، سالب للخصم)','0',async v=>{const n=parseInt(v,10);if(!n)throw new Error('bad');await rpc('admin_give_coins',{p_user:u.id,p_amount:n});say('تم التعديل');refresh()},'num');
+  const refresh=()=>adminLoadAllUsers($('#aq')?$('#aq').value:'');
+  if(a==='editall'){
+    openModal(`<b style="font-size:19px">✏️ تعديل شامل: <span dir="ltr">@${esc(u.username)}</span></b>
+      <label class="fld">اسم المستخدم (Username)<input id="eu-un" dir="ltr" maxlength="20" value="${esc(u.username)}"></label>
+      <label class="fld">الاسم الظاهر (Display Name)<input id="eu-dn" maxlength="30" value="${esc(u.display_name||'')}"></label>
+      <div class="adu-grid">
+        <label class="fld" style="margin:0">العملات<input id="eu-cn" type="number" min="0" value="${u.coins||0}"></label>
+        <label class="fld" style="margin:0">الدوري<select id="eu-tr">${TIERS.map((t,i)=>`<option value="${i}" ${u.tier===i?'selected':''}>${t[0]} ${t[1]}</option>`).join('')}</select></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="eu-adm" ${u.is_admin?'checked':''}> صلاحية مشرف (Admin)</label>
+      <label class="chk"><input type="checkbox" id="eu-pub" ${u.is_public!==false?'checked':''}> حساب عام (يظهر في الدوري)</label>
+      <div class="msg" id="eu-msg"></div>
+      <div class="row"><button class="btn" id="eu-sv">حفظ التعديلات</button><button class="btn g" id="eu-cx">إلغاء</button></div>`,()=>{
+      $('#eu-cx').onclick=closeModal;
+      $('#eu-sv').onclick=async()=>{
+        try{
+          await rpc('admin_update_user',{
+            p_user:u.id,
+            p_username:$('#eu-un').value.trim(),
+            p_display_name:$('#eu-dn').value.trim(),
+            p_coins:parseInt($('#eu-cn').value,10)||0,
+            p_tier:+$('#eu-tr').value,
+            p_is_admin:$('#eu-adm').checked,
+            p_is_public:$('#eu-pub').checked
+          });
+          closeModal();say('تم حفظ جميع التعديلات ✓');refresh();
+        }catch(e){$('#eu-msg').textContent=errMsg(e)}
+      };
+    });
+  }
+  else if(a==='coins')askBox('تعديل عملات '+u.username,'الكمية (موجب للإضافة، سالب للخصم)','0',async v=>{const n=parseInt(v,10);if(!n)throw new Error('bad');await rpc('admin_give_coins',{p_user:u.id,p_amount:n});say('تم التعديل');refresh()},'num');
   else if(a==='bonus')askBox('نقاط الدوري لـ '+u.username,'دقائق مضافة لترتيبه هذا الأسبوع (0 للإلغاء)',u.bonus||0,async v=>{await rpc('admin_league_bonus',{p_user:u.id,p_minutes:parseInt(v,10)||0});say('تم التعديل');refresh()},'num');
   else if(a==='ban')confirmBox(`<b>${u.banned?'رفع الحظر عن':'حظر'} ${esc(u.username)}؟</b><p class="mut">المحظور لا تُسجَّل جلساته ولا يظهر في الدوري.</p>`,async()=>{try{await rpc('admin_ban',{p_user:u.id,p_banned:!u.banned});say('تم');refresh()}catch(e){say(errMsg(e))}},'تأكيد');
-  else if(a==='tier')openModal(`<b style="font-size:19px">مستوى ${esc(u.username)}</b><p class="mut">ينقله لدوري هذا الأسبوع فوراً.</p><div class="col" style="gap:8px">${TIERS.map((t,i)=>`<button class="btn ${u.tier===i?'':'g'}" data-t="${i}">${t[0]} ${t[1]}</button>`).join('')}</div><button class="btn g wide" id="tx" style="margin-top:12px">إغلاق</button>`,()=>{
+  else if(a==='tier')openModal(`<b style="font-size:19px">نقل ${esc(u.username)} إلى دوري</b><p class="mut">ينقله لدوري هذا الأسبوع فوراً.</p><div class="col" style="gap:8px">${TIERS.map((t,i)=>`<button class="btn ${u.tier===i?'':'g'}" data-t="${i}">${t[0]} ${t[1]}</button>`).join('')}</div><button class="btn g wide" id="tx" style="margin-top:12px">إغلاق</button>`,()=>{
     $('#tx').onclick=closeModal;
-    $$('[data-t]').forEach(b=>b.onclick=async()=>{try{await rpc('admin_set_tier',{p_user:u.id,p_tier:+b.dataset.t});closeModal();say('تم النقل');refresh()}catch(e){say(errMsg(e))}});
+    $$('[data-t]').forEach(b=>b.onclick=async()=>{try{await rpc('admin_league_add_user',{p_username:u.username,p_tier:+b.dataset.t});closeModal();say('تم النقل للدوري');refresh()}catch(e){say(errMsg(e))}});
   });
   else if(a==='badges')adminBadges(u,refresh);
 }
@@ -1550,3 +1660,55 @@ if(sb){
     },0);
   });
 }else renderPage();
+
+
+/* =====================================================
+   الذكاء الاصطناعي كـ Extension جانبي على يمين الصفحة
+   ===================================================== */
+let drawerAI=localStorage.getItem('trkiz.ai')||'chatgpt';
+function openAIDrawer(){
+  const dr=$('#ai-drawer');if(!dr)return;
+  dr.hidden=false;renderAIDrawer();
+}
+if($('#aid-close'))$('#aid-close').onclick=()=>{$('#ai-drawer').hidden=true};
+function renderAIDrawer(){
+  const tabs=$('#aid-tabs'),body=$('#aid-body');if(!tabs||!body)return;
+  const bots=[
+    {id:'chatgpt',name:'ChatGPT',url:'https://chatgpt.com/',q:'https://chatgpt.com/?q='},
+    {id:'claude',name:'Claude',url:'https://claude.ai/new',q:'https://claude.ai/new?q='},
+    {id:'gemini',name:'Gemini',url:'https://gemini.google.com/app',q:null}
+  ];
+  tabs.innerHTML=bots.map(b=>`<button type="button" class="${drawerAI===b.id?'on':''}" data-dai="${b.id}">${b.name}</button>`).join('');
+  const curBot=bots.find(b=>b.id===drawerAI)||bots[0];
+  const s=cur(),subj=s?s.name:'دروسي';
+  body.innerHTML=`
+    <div class="mut" style="font-size:12px">مفتوح على جانب الصفحة دون إيقاف المؤقت.</div>
+    <div class="aip">
+      <button class="chip" data-dq="اشرح لي ببساطة في ${esc(subj)}: ">💡 شرح</button>
+      <button class="chip" data-dq="لخّص لي أهم النقاط في ${esc(subj)}: ">📝 تلخيص</button>
+      <button class="chip" data-dq="اختبرني بـ 5 أسئلة في ${esc(subj)} مع الحل">❓ اختبار</button>
+    </div>
+    <textarea id="aid-q" rows="3" placeholder="اكتب سؤالك هنا…"></textarea>
+    <div class="row">
+      <button class="btn s" id="aid-send">إرسال / تحديث</button>
+      <button class="btn g s" id="aid-copy">📋 نسخ</button>
+    </div>
+    <iframe class="aid-frame" id="aid-if" src="${curBot.url}" allow="clipboard-read; clipboard-write"></iframe>
+  `;
+  tabs.onclick=e=>{
+    const b=e.target.closest('[data-dai]');if(!b)return;
+    drawerAI=b.dataset.dai;localStorage.setItem('trkiz.ai',drawerAI);renderAIDrawer();
+  };
+  body.onclick=e=>{
+    const c=e.target.closest('[data-dq]');if(c){const q=$('#aid-q');q.value=c.dataset.dq;q.focus()}
+  };
+  $('#aid-copy').onclick=()=>{navigator.clipboard.writeText($('#aid-q').value).catch(()=>{});say('تم نسخ السؤال')};
+  $('#aid-send').onclick=()=>{
+    const txt=$('#aid-q').value.trim();
+    if(txt){
+      navigator.clipboard.writeText(txt).catch(()=>{});
+      if(curBot.q)$('#aid-if').src=curBot.q+encodeURIComponent(txt);
+      else say('تم نسخ سؤالك، الصقه داخل Gemini (Ctrl+V)');
+    }
+  };
+}

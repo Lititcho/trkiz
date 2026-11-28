@@ -39,6 +39,16 @@
         <button class="chip" data-pre="15">15د</button><button class="chip" data-pre="25">25د</button><button class="chip" data-pre="45">45د</button><button class="chip" data-pre="60">60د</button>
         <input id="tc" type="number" min="1" max="240" style="width:80px" aria-label="دقائق">
         <button class="btn" id="tgo">ابدأ</button><button class="btn g" id="trs">إعادة</button><button class="btn g" id="fmb" hidden>🧘 وضع التركيز</button>
+        <div class="snd-ctl" id="sndctl">
+          <select id="amb-sel" aria-label="صوت الدراسة">
+            <option value="">🔇 بدون صوت</option>
+            <option value="sd_rain">🌧️ صوت المطر</option>
+            <option value="sd_ocean">🌊 أمواج البحر</option>
+            <option value="sd_wind">🍃 نسيم هادئ</option>
+            <option value="sd_brown">🟤 ضوضاء بنية للتركيز</option>
+          </select>
+          <input type="range" id="amb-vol" min="0" max="100" value="50" title="مستوى الصوت">
+        </div>
         <div class="bar"><i id="tb"></i></div>
       </div>
       <div id="exam" class="exam"></div>
@@ -73,6 +83,14 @@
 
   <footer><button class="lnk" id="fbk" type="button">💬 ملاحظات واقتراحات</button> · powered by <b>lititcho</b> · <a href="mailto:haithamafkir1@gmail.com">haithamafkir1@gmail.com</a> · <a href="https://www.instagram.com/lititcho/" target="_blank" rel="noopener">Instagram</a></footer>
 </div>
+<aside id="ai-drawer" class="ai-drawer" hidden aria-label="الذكاء الاصطناعي">
+  <div class="aid-head">
+    <b>🤖 مساعد الذكاء الاصطناعي</b>
+    <div class="aid-tabs" id="aid-tabs"></div>
+    <button type="button" id="aid-close" aria-label="إغلاق">✕</button>
+  </div>
+  <div class="aid-body" id="aid-body"></div>
+</aside>
 <div id="ov"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
