@@ -43,8 +43,8 @@ function openModal(h,bind){const o=$('#ov');o.innerHTML=`<div class="modal" role
 const closeModal=()=>{const o=$('#ov'),m=o.querySelector('.modal');if(!m||m.classList.contains('out'))return;m.classList.add('out');setTimeout(()=>{if(o.querySelector('.modal.out'))o.innerHTML=''},200)};
 function confirmBox(h,ok,yes){openModal(h+`<div class="row" style="margin-top:14px"><button class="btn" id="y">${yes||'نعم'}</button><button class="btn g" id="n">إلغاء</button></div>`,()=>{$('#n').onclick=closeModal;$('#y').onclick=()=>{closeModal();ok()}})}
 function say(t){const e=document.createElement('div');e.className='say';e.innerHTML=`<div>${esc(t)}</div>`;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
-const ERR={user_not_found:'المستخدم غير موجود',not_friends:'أنت لست صديقاً لهذا المستخدم',already_friends:'أنتما صديقان بالفعل',already_sent:'أرسلت طلباً لهذا المستخدم من قبل',too_many_requests:'لديك طلبات معلّقة كثيرة',friends_full:'قائمة أصدقائك ممتلئة',too_many_groups:'وصلت للحد الأقصى من المجموعات',group_full:'المجموعة ممتلئة (30 عضواً)',bad_body:'النص قصير أو طويل جداً',too_fast:'مهلاً، أرسل ببطء قليلاً',banned:'حسابك محظور',not_authenticated:'سجّل دخولك أولاً',already_in_team:'أنت في فريق بالفعل',not_found:'الرمز غير صحيح',team_full:'الفريق ممتلئ (30 عضواً)',bad_name:'الاسم يجب أن يكون بين 2 و40 حرفاً',challenge_ended:'انتهى هذا التحدي',forbidden:'ليست لديك صلاحية',not_enough_coins:'عملاتك لا تكفي',max_reached:'وصلت للحد الأقصى من هذا العنصر',not_owned:'لا تملك هذا العنصر',boost_cap:'وصلت لسقف التعزيز الأسبوعي (240 دقيقة)',referral_off:'نظام الإحالة متوقف حالياً',bad_value:'قيمة غير صحيحة',self_action:'لا يمكنك تنفيذ هذا على حسابك',bad:'قيمة غير صحيحة',challenge_full:'التحدي ممتلئ'};
-const errMsg=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return 'تعذّر تنفيذ الطلب، حاول مرة أخرى'};
+const ERR={user_not_found:'المستخدم غير موجود',not_friends:'أنت لست صديقاً لهذا المستخدم',already_friends:'أنتما صديقان بالفعل',already_sent:'أرسلت طلباً لهذا المستخدم من قبل',too_many_requests:'لديك طلبات معلّقة كثيرة',friends_full:'قائمة أصدقائك ممتلئة',too_many_groups:'وصلت للحد الأقصى من المجموعات',group_full:'المجموعة ممتلئة (30 عضواً)',bad_body:'النص قصير أو طويل جداً',too_fast:'مهلاً، أرسل ببطء قليلاً',banned:'حسابك محظور',not_authenticated:'سجّل دخولك أولاً',already_in_team:'أنت في فريق بالفعل',not_found:'الرمز غير صحيح أو الدوري غير موجود',team_full:'الفريق ممتلئ (30 عضواً)',bad_name:'الاسم يجب أن يكون بين 2 و40 حرفاً',challenge_ended:'انتهى هذا التحدي',forbidden:'ليست لديك صلاحية',not_enough_coins:'عملاتك لا تكفي',max_reached:'وصلت للحد الأقصى من هذا العنصر',not_owned:'لا تملك هذا العنصر',boost_cap:'وصلت لسقف التعزيز الأسبوعي (240 دقيقة)',referral_off:'نظام الإحالة متوقف حالياً',bad_value:'قيمة غير صحيحة',self_action:'لا يمكنك تنفيذ هذا على حسابك',bad:'قيمة غير صحيحة',challenge_full:'التحدي ممتلئ',username_taken:'اسم المستخدم مستعمل من قبل'};
+const errMsg=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return m?('خطأ: '+m):'تعذّر تنفيذ الطلب، حاول مرة أخرى'};
 
 /* ---- cloud (Supabase) ---- */
 
@@ -145,17 +145,17 @@ async function flush(){
   catch(e){pend.sec+=sec;nextTry=Date.now()+30000}
   finally{flushing=false}
 }
-async function checkHourlyBox(){
+async function checkHalfHourBox(){
   if(!user||!sb)return;
   try{
-    const r=await rpc('claim_hourly_box');
+    const r=await rpc('claim_half_hour_box');
     if(r&&r.claimed){
       await loadProfile();renderAcct();
-      openModal(`<div class="boxr"><div class="boxi open" style="font-size:64px">🎁</div><h3>🎉 أتممت ساعة دراسة كاملة!</h3><p class="mut">مكافأة الصندوق العشوائي:</p><div class="bigcoin">${COIN} <b>+${r.coins}</b></div>${r.rare?'<div class="tg" style="margin-top:8px">🌟 مكافأة نادرة!</div>':''}<button class="btn wide" id="hbx-ok" style="margin-top:16px">رائع، استمرار</button></div>`,()=>{$('#hbx-ok').onclick=closeModal});
+      openModal(`<div class="boxr"><div class="boxi open" style="font-size:64px">🎁</div><h3>🎉 أتممت نصف ساعة دراسة!</h3><p class="mut">مكافأة الصندوق العشوائي (كل 30 دقيقة):</p><div class="bigcoin">${COIN} <b>+${r.coins}</b></div>${r.rare?'<div class="tg" style="margin-top:8px">🌟 مكافأة نادرة!</div>':''}<button class="btn wide" id="hbx-ok" style="margin-top:16px">رائع، استمرار</button></div>`,()=>{$('#hbx-ok').onclick=closeModal});
     }
   }catch(e){}
 }
-let rt=0;function afterLog(){clearTimeout(rt);rt=setTimeout(async()=>{if(!user)return;try{await syncRewards();await checkHourlyBox();await loadProgress();syncBadges();renderStrip();if(S.nav==='progress')renderProgress($('#pg-progress'))}catch(e){}},800)}
+let rt=0;function afterLog(){clearTimeout(rt);rt=setTimeout(async()=>{if(!user)return;try{await syncRewards();await checkHalfHourBox();await loadProgress();syncBadges();renderStrip();if(S.nav==='progress')renderProgress($('#pg-progress'))}catch(e){}},800)}
 function done(s){
   if(s.id===S.active){if(frame)cmd(frame,'pauseVideo');$$('#fv video,#fv audio').forEach(m=>m.pause());renderTimer()}
   beep();
@@ -820,7 +820,7 @@ function drawShop(el){
   const coins=user&&prof&&prof.coins!=null?prof.coins:null,ri=FLAGS.ref_inviter||REF_INV;
   el.innerHTML=`<div class="card shophd"><div class="row"><div><h3 style="margin:0">🛍️ المتجر</h3><div class="mut">اصرف عملاتك على مظهر وأدوات تميّزك</div></div><span class="sp"></span>${coins!=null?`<div class="bal">${COIN}<b>${coins}</b></div>`:'<button class="btn" id="shl">سجّل الدخول للشراء</button>'}</div>
     <details class="earn"><summary>💡 كيف أربح عملات؟</summary><ul>
-      <li>⏱ <b>كل ساعة تركيز</b>: +5</li>
+      <li>⏱ <b>كل نصف ساعة تركيز</b>: +5 وصندوق مكافأة عشوائي 🎁</li>
       <li>🎁 <b>مكافأة يومية</b> عند بلوغ 10 دقائق: 10 + 2 لكل يوم ستريك (حتى 15) + 50 كل 7 أيام متتالية</li>
       <li>🏅 <b>إنجازات</b>: ساعات التركيز (1، 10، 25 … 1000) وأيام الستريك (3 … 100)</li>
       <li>🏆 <b>الدوري</b>: +40 عند الصعود، و+100 للمركز الأول (في مجموعات من 5 فأكثر)</li>
@@ -1064,10 +1064,10 @@ addEventListener('pagehide',()=>{flush();try{localStorage.setItem(curKey,JSON.st
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 
 /* =====================================================
-   لوحة الإدارة (تظهر لحساب الأدمن فقط · والتحقق الحقيقي في السيرفر)
+   لوحة الإدارة المنظمة (تبويبات مضغوطة + صلاحيات كاملة)
    ===================================================== */
 const adm=()=>!!(prof&&prof.is_admin);
-let adUsers=[],adBadges=[];
+let adUsers=[],adBadges=[],adTab='users';
 function askBox(title,label,def,cb,type){
   openModal(`<b style="font-size:19px">${esc(title)}</b><label class="fld">${esc(label)}<input id="ab" ${type==='num'?'type="number" inputmode="numeric"':''} value="${esc(def==null?'':def)}"></label><div class="msg" id="abm"></div><div class="row"><button class="btn" id="aby">تأكيد</button><button class="btn g" id="abn">إلغاء</button></div>`,()=>{
     $('#abn').onclick=closeModal;$('#ab').focus();
@@ -1082,70 +1082,112 @@ async function pageAdmin(){
   let st,cb;
   try{[st,cb]=await Promise.all([rpc('admin_stats'),rpc('list_custom_badges')])}catch(e){errCard(el,e);return}
   adBadges=cb||[];
-  const f=FLAGS;
   el.innerHTML=`
-  <div class="card"><h3>🛡️ لوحة الإدارة الشاملة</h3>
+  <div class="card" style="padding:14px 18px">
+    <div class="row" style="margin-bottom:10px"><h3 style="margin:0">🛡️ لوحة الإدارة</h3><span class="sp"></span><button class="btn g s" id="adm-ref">🔄 تحديث البيانات</button></div>
     <div class="adst"><div><b>${st.users}</b><span class="mut">مستخدم</span></div><div><b>${st.new_today}</b><span class="mut">جدد اليوم</span></div><div><b>${st.active_today}</b><span class="mut">نشطون اليوم</span></div><div><b>${st.hours}</b><span class="mut">ساعة تركيز</span></div></div>
   </div>
-  <div class="card"><h3>🏆 التحكم في الدوريات (إدخال أو سحب أشخاص باليوزر نيم)</h3>
-    <div class="row">
-      <input id="alg-un" dir="ltr" placeholder="اسم المستخدم (username)" style="flex:1">
-      <select id="alg-tier">${TIERS.map((t,i)=>`<option value="${i}">${t[0]} الدوري ${t[1]}</option>`).join('')}</select>
-      <button class="btn" id="alg-add">إدخال للدوري</button>
-      <button class="btn o" id="alg-pull" title="ينقله مباشرة إلى نفس مجموعتك الأسبوعية">🧲 اسحبه لدوريي</button>
-    </div>
+  <div class="ad-tabs" id="ad-tabs">
+    <button type="button" class="${adTab==='users'?'on':''}" data-adt="users">👥 المستخدمون والدوري</button>
+    <button type="button" class="${adTab==='shop'?'on':''}" data-adt="shop">🛍️ المتجر والشارات</button>
+    <button type="button" class="${adTab==='settings'?'on':''}" data-adt="settings">⚙️ المنصة والملاحظات</button>
   </div>
-  <div class="card">
-    <div class="row"><h3 style="margin:0">👥 قائمة مستخدمي الموقع (<span id="ucnt">0</span>)</h3><span class="sp"></span><button class="btn g s" id="all-u-btn">🔄 تحديث القائمة</button></div>
-    <div class="row" style="margin-top:10px"><input id="aq" placeholder="ابحث أو صفِّ باسم المستخدم أو الاسم أو الإيميل" style="flex:1"><button class="btn" id="ago">بحث</button></div>
-    <div id="au" class="adl"></div>
-  </div>
-  <div class="two2">
-    <div class="card"><h3>🏅 شارات مخصصة</h3>
-      <div id="acb">${adBadges.length?adBadges.map(b=>`<div class="item" style="cursor:default"><span class="th" style="width:40px;height:40px">${esc(b.emoji)}</span><div class="meta"><div>${esc(b.name)}</div><div class="mut">${esc(b.descr)}</div></div><button class="sm" data-bdel="${esc(b.id)}">🗑</button></div>`).join(''):'<div class="mut">لا توجد شارات مخصصة بعد.</div>'}</div>
-      <div class="cho"><div class="row"><input id="be" placeholder="🌟" style="width:70px;text-align:center"><input id="bn" placeholder="اسم الشارة" style="flex:1"></div>
-      <input id="bd" placeholder="الوصف (اختياري)" style="width:100%;margin-top:8px"><button class="btn wide" id="bad" style="margin-top:10px">إنشاء الشارة</button><div class="msg" id="bm"></div></div>
-    </div>
-    <div class="card"><h3>⚙️ إعدادات المنصة</h3>
-      <label class="fld">رسالة تظهر لكل المستخدمين (اتركها فارغة لإخفائها)<input id="fa" maxlength="300" value="${esc(f.announcement||'')}"></label>
-      <label class="chk"><input type="checkbox" id="fr" ${f.referral_on==='false'?'':'checked'}> تفعيل نظام الإحالة</label>
-      <div class="row"><label class="fld" style="flex:1">عملات الداعي<input id="a-fi" type="number" min="0" value="${esc(f.ref_inviter||50)}"></label><label class="fld" style="flex:1">عملات المدعو<input id="a-fn" type="number" min="0" value="${esc(f.ref_new||20)}"></label></div>
-      <button class="btn wide" id="fs">حفظ الإعدادات</button><div class="msg" id="fm"></div>
-    </div>
-  </div>`;
-  $('#alg-add').onclick=()=>act($('#alg-add'),async()=>{
-    const un=$('#alg-un').value.trim(),tr=+$('#alg-tier').value;
-    if(!un){say('اكتب اسم المستخدم أولاً');return}
-    await rpc('admin_league_add_user',{p_username:un,p_tier:tr});
-    $('#alg-un').value='';say('تم إدخال '+un+' إلى الدوري بنجاح 🏆');adminLoadAllUsers('');
-  });
-  $('#alg-pull').onclick=()=>act($('#alg-pull'),async()=>{
-    const un=$('#alg-un').value.trim();
-    if(!un){say('اكتب اسم المستخدم أولاً');return}
-    await rpc('admin_pull_user_to_my_league',{p_username:un});
-    $('#alg-un').value='';say('تم سحب '+un+' إلى مجموعتك في الدوري بنجاح 🏆');adminLoadAllUsers('');
-  });
-  $('#all-u-btn').onclick=()=>adminLoadAllUsers($('#aq').value);
-  $('#ago').onclick=()=>adminLoadAllUsers($('#aq').value);
-  $('#aq').oninput=()=>renderAdminUsersList($('#aq').value);
-  $('#aq').onkeydown=e=>{if(e.key==='Enter')adminLoadAllUsers($('#aq').value)};
-  adminLoadAllUsers('');adminShopCard(el);adminFeedbackCard(el);
-  $$('[data-bdel]',el).forEach(b=>b.onclick=()=>confirmBox('<b>حذف هذه الشارة من الجميع؟</b>',async()=>{try{await rpc('admin_delete_badge',{p_id:b.dataset.bdel});CUSTOM=CUSTOM.filter(x=>x[0]!==b.dataset.bdel);pageAdmin()}catch(e){say(errMsg(e))}},'حذف'));
-  $('#bad').onclick=async()=>{
-    const n=$('#bn').value.trim(),e=$('#be').value.trim(),m=$('#bm');
-    if(!n||!e){m.textContent='اكتب الأيقونة والاسم';return}
-    try{await rpc('admin_create_badge',{p_id:n.replace(/\s+/g,'_')+'_'+Date.now().toString(36).slice(-4),p_emoji:e,p_name:n,p_descr:$('#bd').value.trim()});await loadCustom();pageAdmin()}catch(x){m.textContent=errMsg(x)}
+  <div id="ad-pane"></div>`;
+  $('#adm-ref').onclick=()=>pageAdmin();
+  $('#ad-tabs').onclick=e=>{
+    const b=e.target.closest('[data-adt]');if(!b)return;
+    adTab=b.dataset.adt;
+    $$('#ad-tabs button').forEach(x=>x.classList.toggle('on',x.dataset.adt===adTab));
+    renderAdminPane();
   };
-  $('#fs').onclick=async()=>{
-    const m=$('#fm');
-    try{
-      await rpc('admin_set_flag',{p_key:'announcement',p_value:$('#fa').value});
-      await rpc('admin_set_flag',{p_key:'referral_on',p_value:$('#fr').checked?'true':'false'});
-      await rpc('admin_set_flag',{p_key:'ref_inviter',p_value:String($('#a-fi').value||0)});
-      await rpc('admin_set_flag',{p_key:'ref_new',p_value:String($('#a-fn').value||0)});
-      await loadFlags();m.className='msg ok';m.textContent='تم الحفظ ✓';
-    }catch(x){m.className='msg';m.textContent=errMsg(x)}
-  };
+  renderAdminPane();
+}
+function renderAdminPane(){
+  const pane=$('#ad-pane');if(!pane)return;
+  const f=FLAGS;
+  if(adTab==='users'){
+    pane.innerHTML=`
+    <div class="card" style="padding:14px 18px">
+      <div class="row">
+        <b>🏆 الدوري السريع:</b>
+        <input id="alg-un" dir="ltr" placeholder="اسم المستخدم (username)" style="flex:1;min-width:150px">
+        <select id="alg-tier">${TIERS.map((t,i)=>`<option value="${i}">${t[0]} ${t[1]}</option>`).join('')}</select>
+        <button class="btn s" id="alg-add">نقل للدوري</button>
+        <button class="btn o s" id="alg-pull" title="ينقله مباشرة إلى نفس مجموعتك الأسبوعية">🧲 اسحبه لدوريي</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row"><h3 style="margin:0">👥 المستخدمون (<span id="ucnt">0</span>)</h3><span class="sp"></span><button class="btn g s" id="all-u-btn">🔄 تحديث</button></div>
+      <div class="row" style="margin-top:10px"><input id="aq" placeholder="بحث باليوزر نيم أو الاسم أو الإيميل…" style="flex:1"><button class="btn s" id="ago">بحث</button></div>
+      <div id="au" class="adl-grid"></div>
+    </div>`;
+    $('#alg-add').onclick=()=>act($('#alg-add'),async()=>{
+      const un=$('#alg-un').value.trim(),tr=+$('#alg-tier').value;
+      if(!un){say('اكتب اسم المستخدم أولاً');return}
+      await rpc('admin_league_add_user',{p_username:un,p_tier:tr});
+      $('#alg-un').value='';say('تم نقل '+un+' إلى الدوري بنجاح 🏆');adminLoadAllUsers('');
+    });
+    $('#alg-pull').onclick=()=>act($('#alg-pull'),async()=>{
+      const un=$('#alg-un').value.trim();
+      if(!un){say('اكتب اسم المستخدم أولاً');return}
+      await rpc('admin_pull_user_to_my_league',{p_username:un});
+      $('#alg-un').value='';say('تم سحب '+un+' إلى مجموعتك في الدوري بنجاح 🏆');adminLoadAllUsers('');
+    });
+    $('#all-u-btn').onclick=()=>adminLoadAllUsers($('#aq').value);
+    $('#ago').onclick=()=>adminLoadAllUsers($('#aq').value);
+    $('#aq').oninput=()=>renderAdminUsersList($('#aq').value);
+    $('#aq').onkeydown=e=>{if(e.key==='Enter')adminLoadAllUsers($('#aq').value)};
+    adminLoadAllUsers('');
+  }else if(adTab==='shop'){
+    pane.innerHTML=`
+    <div class="two2">
+      <div class="card"><h3>🏅 شارات مخصصة</h3>
+        <div id="acb">${adBadges.length?adBadges.map(b=>`<div class="item" style="cursor:default"><span class="th" style="width:36px;height:36px">${esc(b.emoji)}</span><div class="meta"><div>${esc(b.name)}</div><div class="mut">${esc(b.descr)}</div></div><button class="sm" data-bdel="${esc(b.id)}">🗑</button></div>`).join(''):'<div class="mut">لا توجد شارات مخصصة بعد.</div>'}</div>
+        <div class="cho"><div class="row"><input id="be" placeholder="🌟" style="width:65px;text-align:center"><input id="bn" placeholder="اسم الشارة" style="flex:1"></div>
+        <input id="bd" placeholder="الوصف (اختياري)" style="width:100%;margin-top:8px"><button class="btn wide" id="bad" style="margin-top:10px">إنشاء الشارة</button><div class="msg" id="bm"></div></div>
+      </div>
+      <div id="ashc-wrap"></div>
+    </div>`;
+    adminShopCard($('#ashc-wrap'));
+    $$('[data-bdel]',pane).forEach(b=>b.onclick=()=>confirmBox('<b>حذف هذه الشارة من الجميع؟</b>',async()=>{try{await rpc('admin_delete_badge',{p_id:b.dataset.bdel});CUSTOM=CUSTOM.filter(x=>x[0]!==b.dataset.bdel);pageAdmin()}catch(e){say(errMsg(e))}},'حذف'));
+    $('#bad').onclick=async()=>{
+      const n=$('#bn').value.trim(),e=$('#be').value.trim(),m=$('#bm');
+      if(!n||!e){m.textContent='اكتب الأيقونة والاسم';return}
+      try{await rpc('admin_create_badge',{p_id:n.replace(/\s+/g,'_')+'_'+Date.now().toString(36).slice(-4),p_emoji:e,p_name:n,p_descr:$('#bd').value.trim()});await loadCustom();pageAdmin()}catch(x){m.textContent=errMsg(x)}
+    };
+  }else if(adTab==='settings'){
+    pane.innerHTML=`
+    <div class="two2">
+      <div class="card"><h3>⚙️ إعدادات المنصة</h3>
+        <label class="fld">رسالة عامة تظهر لكل المستخدمين (اتركها فارغة لإخفائها)<input id="fa" maxlength="300" value="${esc(f.announcement||'')}"></label>
+        <label class="chk"><input type="checkbox" id="fr" ${f.referral_on==='false'?'':'checked'}> تفعيل نظام الإحالة</label>
+        <div class="row"><label class="fld" style="flex:1">عملات الداعي<input id="a-fi" type="number" min="0" value="${esc(f.ref_inviter||50)}"></label><label class="fld" style="flex:1">عملات المدعو<input id="a-fn" type="number" min="0" value="${esc(f.ref_new||20)}"></label></div>
+        <button class="btn wide" id="fs">حفظ الإعدادات</button><div class="msg" id="fm"></div>
+        <div class="cho">
+          <b>🎁 مكافأة جماعية لكل المستخدمين</b>
+          <div class="row" style="margin-top:8px"><input id="bulk-c" type="number" placeholder="عدد العملات (مثال: 50)" style="flex:1"><button class="btn o" id="bulk-send">إرسال للجميع</button></div>
+        </div>
+      </div>
+      <div id="afc-wrap"></div>
+    </div>`;
+    adminFeedbackCard($('#afc-wrap'));
+    $('#fs').onclick=async()=>{
+      const m=$('#fm');
+      try{
+        await rpc('admin_set_flag',{p_key:'announcement',p_value:$('#fa').value});
+        await rpc('admin_set_flag',{p_key:'referral_on',p_value:$('#fr').checked?'true':'false'});
+        await rpc('admin_set_flag',{p_key:'ref_inviter',p_value:String($('#a-fi').value||0)});
+        await rpc('admin_set_flag',{p_key:'ref_new',p_value:String($('#a-fn').value||0)});
+        await loadFlags();m.className='msg ok';m.textContent='تم الحفظ ✓';
+      }catch(x){m.className='msg';m.textContent=errMsg(x)}
+    };
+    $('#bulk-send').onclick=()=>act($('#bulk-send'),async()=>{
+      const amt=parseInt($('#bulk-c').value,10);if(!amt||amt<=0){say('اكتب عدداً صحيحاً موجباً');return}
+      confirmBox(`<b>إرسال ${amt} عملة لجميع المستخدمين؟</b>`,async()=>{
+        try{const cnt=await rpc('admin_give_all_coins',{p_amount:amt});$('#bulk-c').value='';say(`تم إرسال ${amt} عملة لـ ${cnt} مستخدم 🎉`)}catch(e){say(errMsg(e))}
+      },'إرسال للجميع');
+    });
+  }
 }
 async function adminLoadAllUsers(filterQ){
   const box=$('#au');if(!box)return;box.innerHTML='<div class="mut">جارٍ تحميل قائمة المستخدمين…</div>';
@@ -1162,16 +1204,20 @@ function renderAdminUsersList(q){
   const list=s?adUsers.filter(u=>(u.username||'').toLowerCase().includes(s)||(u.display_name||'').toLowerCase().includes(s)||(u.email||'').toLowerCase().includes(s)):adUsers;
   const cnt=$('#ucnt');if(cnt)cnt.textContent=list.length;
   if(!list.length){box.innerHTML='<div class="mut">لا يوجد مستخدمون مطابقون.</div>';return}
-  box.innerHTML=list.map(u=>{const idx=adUsers.indexOf(u);return`<div class="adu"><div class="row">${avHtml(u)}<div class="meta"><div><b>${esc(u.display_name||u.username)}</b> <span class="mut" dir="ltr">@${esc(u.username)}</span>${u.is_admin?' <span class="tg">مشرف</span>':''}${u.banned?' <span class="tg red">محظور</span>':''}</div><div class="mut" dir="ltr" style="text-align:start">${esc(u.email||'')}</div></div></div>
-    <div class="mut" style="margin:6px 0">${COIN} ${u.coins} · ${TIERS[u.tier]?TIERS[u.tier][0]+' '+TIERS[u.tier][1]:'—'} · ⏱ ${u.minutes||0} د${u.bonus?` · مكافأة الدوري ${u.bonus>0?'+':''}${u.bonus}`:''}</div>
-    <div class="row">
-      <button class="btn s" data-a="editall" data-i="${idx}">✏️ تعديل شامل</button>
+  box.innerHTML=list.map(u=>{const idx=adUsers.indexOf(u);return`<div class="adu">
+    <div>
+      <div class="row">${avHtml(u)}<div class="meta"><div><b>${esc(u.display_name||u.username)}</b> <span class="mut" dir="ltr">@${esc(u.username)}</span>${u.is_admin?' <span class="tg">مشرف</span>':''}${u.banned?' <span class="tg red">محظور</span>':''}</div><div class="mut" dir="ltr" style="text-align:start;font-size:12px">${esc(u.email||'')}</div></div></div>
+      <div class="mut" style="margin-top:6px;font-size:12.5px">${COIN} ${u.coins} · ${TIERS[u.tier]?TIERS[u.tier][0]+' '+TIERS[u.tier][1]:'—'} · ⏱ ${u.minutes||0} د${u.bonus?` · نقاط إضافية ${u.bonus>0?'+':''}${u.bonus}`:''}</div>
+    </div>
+    <div class="adu-acts">
+      <button class="btn s" data-a="editall" data-i="${idx}">✏️ تعديل</button>
       <button class="btn o s" data-a="pull_me" data-i="${idx}">🧲 لدوريي</button>
-      <button class="btn g s" data-a="coins" data-i="${idx}">العملات</button>
-      <button class="btn g s" data-a="badges" data-i="${idx}">الشارات</button>
-      <button class="btn g s" data-a="bonus" data-i="${idx}">نقاط الدوري</button>
-      <button class="btn g s" data-a="tier" data-i="${idx}">الدوري</button>
-      <button class="btn g s" data-a="ban" data-i="${idx}">${u.banned?'رفع الحظر':'حظر'}</button>
+      <button class="btn g s" data-a="coins" data-i="${idx}">🪙 عملات</button>
+      <button class="btn g s" data-a="study_min" data-i="${idx}">⏱ دقائق</button>
+      <button class="btn g s" data-a="bonus" data-i="${idx}">🏆 نقاط الدوري</button>
+      <button class="btn g s" data-a="badges" data-i="${idx}">🏅 شارات</button>
+      <button class="btn g s" data-a="tier" data-i="${idx}">📊 المستوى</button>
+      <button class="btn g s" data-a="ban" data-i="${idx}">${u.banned?'🔓 فك الحظر':'🚫 حظر'}</button>
     </div></div>`}).join('');
   $$('[data-a]',box).forEach(b=>b.onclick=()=>adminAct(b.dataset.a,adUsers[+b.dataset.i]));
 }
@@ -1188,8 +1234,11 @@ function adminAct(a,u){
       <label class="chk"><input type="checkbox" id="eu-adm" ${u.is_admin?'checked':''}> صلاحية مشرف (Admin)</label>
       <label class="chk"><input type="checkbox" id="eu-pub" ${u.is_public!==false?'checked':''}> حساب عام (يظهر في الدوري)</label>
       <div class="msg" id="eu-msg"></div>
-      <div class="row"><button class="btn" id="eu-sv">حفظ التعديلات</button><button class="btn g" id="eu-cx">إلغاء</button></div>`,()=>{
+      <div class="row"><button class="btn" id="eu-sv">حفظ التعديلات</button><button class="btn g" id="eu-cx">إلغاء</button><span class="sp"></span><button class="btn g" id="eu-rst" style="color:var(--red)">تصفير التقدم</button></div>`,()=>{
       $('#eu-cx').onclick=closeModal;
+      $('#eu-rst').onclick=()=>confirmBox(`<b>تصفير جلسات ونقاط ${esc(u.username)}؟</b>`,async()=>{
+        try{await rpc('admin_reset_user_progress',{p_user:u.id});closeModal();say('تم تصفير التقدم');refresh()}catch(e){$('#eu-msg').textContent=errMsg(e)}
+      },'نعم، صفّر');
       $('#eu-sv').onclick=async()=>{
         try{
           await rpc('admin_update_user',{
@@ -1208,6 +1257,7 @@ function adminAct(a,u){
   }
   else if(a==='pull_me')confirmBox(`<b>سحب ${esc(u.username)} إلى مجموعتك في الدوري؟</b><p class="mut">سيتم نقله من دوريه الحالي ووضعه معك في نفس المجموعة فوراً.</p>`,async()=>{try{await rpc('admin_pull_user_to_my_league',{p_username:u.username});say('تم سحب '+u.username+' إلى دوريك 🏆');refresh()}catch(e){say(errMsg(e))}},'نعم، اسحبه');
   else if(a==='coins')askBox('تعديل عملات '+u.username,'الكمية (موجب للإضافة، سالب للخصم)','0',async v=>{const n=parseInt(v,10);if(!n)throw new Error('bad');await rpc('admin_give_coins',{p_user:u.id,p_amount:n});say('تم التعديل');refresh()},'num');
+  else if(a==='study_min')askBox('إضافة دقائق دراسة لـ '+u.username,'عدد الدقائق المضافة لسجل دراسته اليوم (تُحسب في XP والدوري والستريك)','30',async v=>{const n=parseInt(v,10);if(!(n>0))throw new Error('bad');await rpc('admin_add_study_minutes',{p_user:u.id,p_minutes:n});say('تمت إضافة '+n+' دقيقة دراسة ⏱');refresh()},'num');
   else if(a==='bonus')askBox('نقاط الدوري لـ '+u.username,'دقائق مضافة لترتيبه هذا الأسبوع (0 للإلغاء)',u.bonus||0,async v=>{await rpc('admin_league_bonus',{p_user:u.id,p_minutes:parseInt(v,10)||0});say('تم التعديل');refresh()},'num');
   else if(a==='ban')confirmBox(`<b>${u.banned?'رفع الحظر عن':'حظر'} ${esc(u.username)}؟</b><p class="mut">المحظور لا تُسجَّل جلساته ولا يظهر في الدوري.</p>`,async()=>{try{await rpc('admin_ban',{p_user:u.id,p_banned:!u.banned});say('تم');refresh()}catch(e){say(errMsg(e))}},'تأكيد');
   else if(a==='tier')openModal(`<b style="font-size:19px">نقل ${esc(u.username)} إلى دوري</b><p class="mut">ينقله لدوري هذا الأسبوع فوراً.</p><div class="col" style="gap:8px">${TIERS.map((t,i)=>`<button class="btn ${u.tier===i?'':'g'}" data-t="${i}">${t[0]} ${t[1]}</button>`).join('')}</div><button class="btn g wide" id="tx" style="margin-top:12px">إغلاق</button>`,()=>{
@@ -1336,7 +1386,7 @@ const AIS=[
   {id:'claude',name:'Claude',by:'Anthropic',url:'https://claude.ai/new',q:'https://claude.ai/new?q=',
    svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#d97757"/><g stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M24 9v30M9 24h30M13.4 13.4l21.2 21.2M34.6 13.4 13.4 34.6"/></g></svg>'},
   {id:'gemini',name:'Gemini',by:'Google',url:'https://gemini.google.com/app',q:null,
-   svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gmg" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9b72cb"/><stop offset="1" stop-color="#d96570"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="#eef3ff"/><path d="M24 6c1.5 10.5 7.5 16.5 18 18-10.5 1.5-16.5 7.5-18 18-1.5-10.500-7.500-16.500-18-18C16.500 22.500 22.500 16.500 24 6Z" fill="url(#gmg)"/></svg>'},
+   svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gmg2" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9b72cb"/><stop offset="1" stop-color="#d96570"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="#eef3ff"/><path d="M24 6c1.5 10.5 7.5 16.5 18 18-10.5 1.5-16.5 7.5-18 18-1.5-10.500-7.500-16.500-18-18C16.500 22.500 22.500 16.500 24 6Z" fill="url(#gmg)"/></svg>'},
   {id:'chatgpt',name:'ChatGPT',by:'OpenAI',url:'https://chatgpt.com/',q:'https://chatgpt.com/?q=',
    svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#10a37f"/><path d="M24 9.5l12.6 7.250v14.500L24 38.500 11.400 31.250v-14.500Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 24V9.500M24 24l12.600 7.250M24 24 11.400 31.250" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'}
 ];
@@ -1383,7 +1433,7 @@ const KB=[
  {t:'الستريك ودرع الحماية',k:'ستريك streak سلسله متتاليه نار درع حمايه يوم ناجح',g:['progress','تقدّمي'],a:()=>'اليوم الناجح = 10 دقائق تركيز. كل يوم ناجح متتالٍ يزيد الستريك 🔥. إن فاتك يوم واحد يحميك «درع الستريك» تلقائياً (يُشترى من المتجر بـ 120 عملة، حتى 5 دروع).'},
  {t:'المستوى والنقاط XP',k:'مستوي xp نقاط خبره level لفل',a:()=>'كل دقيقة تركيز = نقطة XP. ترتفع المستويات تدريجياً (المستوى 2 عند 25 نقطة، ثم 100، 225…) وتظهر في صفحة «تقدّمي».'},
  {t:'الشارات والإنجازات',k:'شارات شاره وسام انجازات badges',g:['progress','شاراتي'],a:()=>'تفتح الشارات بساعات التركيز (1، 10، 25… 1000 ساعة)، وأيام الستريك، وأيام قوية، ودعوة الأصدقاء وغيرها. تراها كلها في «تقدّمي» ويراها الآخرون في ملفك. هناك شارات حصرية تُشترى من المتجر.'},
- {t:'كيف أربح العملات؟',k:'عملات عمله فلوس دراهم كوينز coins ربح اربح احصل',g:['shop','افتح المتجر'],a:()=>`• كل ساعة تركيز: +5\n• مكافأة يومية عند 10 دقائق: 10 + 2 لكل يوم ستريك (حتى 15) + 50 كل 7 أيام متتالية\n• إنجازات الساعات والستريك\n• الدوري: +40 عند الصعود و+100 للمركز الأول (مجموعات من 5 فأكثر)\n• دعوة صديق: +${FLAGS.ref_inviter||REF_INV}\n• صندوق المفاجأة قد يمنحك عملات`},
+ {t:'كيف أربح العملات؟',k:'عملات عمله فلوس دراهم كوينز coins ربح اربح احصل',g:['shop','افتح المتجر'],a:()=>`• كل نصف ساعة تركيز: +5 وصندوق مكافأة عشوائي 🎁\n• مكافأة يومية عند 10 دقائق: 10 + 2 لكل يوم ستريك (حتى 15) + 50 كل 7 أيام متتالية\n• إنجازات الساعات والستريك\n• الدوري: +40 عند الصعود و+100 للمركز الأول (مجموعات من 5 فأكثر)\n• دعوة صديق: +${FLAGS.ref_inviter||REF_INV}\n• صندوق المفاجأة قد يمنحك عملات`},
  {t:'المتجر وما فيه',k:'متجر شراء اشتري اطار خلفيه لقب صندوق مفاجاه ثيم مظهر تجهيز معاينه',g:['shop','افتح المتجر'],a:()=>'في المتجر: إطارات للصورة، ألوان وألقاب للاسم، خلفيات للموقع (مع معاينة)، أصوات مطر وأمواج، نغمات تنبيه، وضع التركيز، دروع، خانات مواد، تعزيزات الدوري، شارات، وصندوق مفاجأة (150 عملة). ما اشتريته تجده في تبويب «حقيبتي» وتبدّل بينه متى شئت.'},
  {t:'الدوري الأسبوعي',k:'دوري ترتيب منافسه اسبوعي برونزي فضي ذهبي صعود نزول ليق league',g:['league','اذهب للدوري'],a:()=>'كل أسبوع (يبدأ الأحد) تُوضع في مجموعة من حتى 30 طالباً في مستواك (برونزي ← ماسي) ويُرتَّب الجميع بدقائق التركيز الفعلية. أول 5 يصعدون، وآخر 5 ينزلون (إن كان العدد 10 فأكثر)، ومن ذاكر أقل من 10 دقائق ينزل مستوى.'},
  {t:'الرسائل والأصدقاء',k:'محادثه رسائل رساله شات دردشه مراسله اراسل راسل ارسل اتواصل تواصل اكلم كلام chat صديق اصدقاء طلب صداقه اضافه مجموعه جروب قروب friend friends request group',g:['msg','افتح الرسائل'],a:()=>'تجد زر 💬 العائم أسفل يمين الصفحة بعد تسجيل الدخول: منه ترسل طلبات صداقة، وتحادث أصدقاءك، وتنشئ مجموعات، وتفتح محادثات فريقك وتحدياتك. الرسائل تظهر لأطرافها فقط، ويمكنك حذف رسائلك. للأمان: الإرسال بطيء نسبياً (5 رسائل كل 10 ثوانٍ كحد أقصى) والمحظور لا يستطيع المراسلة.'},
