@@ -8,7 +8,7 @@
 const LANGS={ar:{name:'العربية',dir:'rtl'},en:{name:'English',dir:'ltr'},fr:{name:'Français',dir:'ltr'},he:{name:'עברית',dir:'rtl'}};
 const ROWS=[
 /* ---- الواجهة العامة ---- */
-["تركيز","Tarkeez","Tarkeez","Tarkeez"],
+["تركيز","Tarkiz","Tarkiz","ריכוז"],
 ["ركّز، ذاكر، أنجز","Focus, study, achieve","Concentre-toi, étudie, réussis","התרכז, למד, הצלח"],
 ["التنقل","Navigation","Navigation","ניווט"],
 ["المذاكرة","Study","Étudier","לימודים"],
