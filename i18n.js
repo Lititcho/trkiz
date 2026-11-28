@@ -7,8 +7,20 @@
 'use strict';
 const LANGS={ar:{name:'العربية',dir:'rtl'},en:{name:'English',dir:'ltr'},fr:{name:'Français',dir:'ltr'},he:{name:'עברית',dir:'rtl'}};
 const ROWS=[
+["برونز","Bronze","Bronze","ברונזה"],
+["سيلفر","Silver","Argent","כסף"],
+["غولد","Gold","Or","זהב"],
+["بلاتينيوم","Platinum","Platine","פלטינה"],
+["دايموند بنفسجي","Diamond","Diamant","יהלום"],
+["هيرويك","Heroic","Héroïque","הרואי"],
+["غراند ماستر","Grandmaster","Grand Maître","גרנד מאסטר"],
+["مجمّد الحماسة","Streak Freeze","Gel de série","מקפיא רצף"],
+["درع حماية الرتبة","Rank Protection Shield","Bouclier de rang","מגן דרגה"],
+["فتح صندوق","Open Box","Ouvrir un coffre","פתח תיבה"],
+["فتح الكل","Open All","Tout ouvrir","פתח הכל"],
+["وضع التركيز","Focus Mode","Mode concentration","מצב מיקוד"],
 /* ---- الواجهة العامة ---- */
-["تركيز","Tarkiz","Tarkiz","ריכוז"],
+["تركيز","Tarkeez","Tarkeez","Tarkeez"],
 ["ركّز، ذاكر، أنجز","Focus, study, achieve","Concentre-toi, étudie, réussis","התרכז, למד, הצלח"],
 ["التنقل","Navigation","Navigation","ניווט"],
 ["المذاكرة","Study","Étudier","לימודים"],

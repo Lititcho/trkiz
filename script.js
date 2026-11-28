@@ -12,7 +12,7 @@ function readState(k){
   if(!x||!x.subs)x={subs:[],active:null,tab:'v'};
   x.nav=NAVS.includes(x.nav)?x.nav:'study';
   x.remind=x.remind||{on:false,time:'20:00',last:''};
-  x.subs.forEach(s=>{s.focus=s.focus||0;if(s.tm)s.tm.run=false});
+  x.subs.forEach(s=>{s.focus=s.focus||0;if(!s.tm)s.tm={total:25,rem:1500,run:false};if(s.tm.run&&s.tm.lastAt){const el=Math.max(0,Math.floor((Date.now()-s.tm.lastAt)/1000));const u=Math.min(el,s.tm.rem);s.tm.rem-=u;s.focus+=u;if(s.tm.rem<=0){s.tm.rem=0;s.tm.run=false;}s.tm.lastAt=Date.now();}});
   if(!x.active&&x.subs[0])x.active=x.subs[0].id;
   if(x.tab!=='f')x.tab='v';
   return x;
@@ -122,7 +122,7 @@ function renderTimer(){
   const t=cur().tm;
   $$('[data-pre]').forEach(e=>e.classList.toggle('on',+e.dataset.pre===t.total));
   if(document.activeElement!==$('#tc'))$('#tc').value=t.total;
-  $('#tgo').textContent=t.run?'إيقاف مؤقت':'ابدأ';$('#tgo').classList.toggle('run',t.run);const fb=$('#fmb');if(fb)fb.hidden=!(user&&owns('fm_focus'));
+  $('#tgo').textContent=t.run?'إيقاف مؤقت':'ابدأ';$('#tgo').classList.toggle('run',t.run);const fb=$('#fmb');if(fb)fb.hidden=false;
 }
 function setTotal(m){const t=cur().tm;t.total=m;t.rem=m*60;t.run=false;flush();save();renderTimer();upd()}
 setInterval(()=>{
@@ -130,7 +130,7 @@ setInterval(()=>{
   const r=S.subs.find(s=>s.tm.run);ambSync(!!r);
   if(r&&dt){
     const t=r.tm,use=Math.min(dt,t.rem);
-    t.rem-=use;r.focus=(r.focus||0)+use;
+    t.rem-=use;t.lastAt=now;r.focus=(r.focus||0)+use;
     if(sb&&user)pend.sec+=use;
     if(t.rem<=0){t.rem=0;t.run=false;flush();done(r)}
   }
@@ -145,13 +145,33 @@ async function flush(){
   catch(e){pend.sec+=sec;nextTry=Date.now()+30000}
   finally{flushing=false}
 }
+function renderStackedBoxes(){
+  const bar=$('#stacked-boxes-bar');if(!bar)return;
+  const cnt=(prof&&prof.pending_boxes)||0;
+  bar.hidden=cnt<1;
+  if(cnt>=1){
+    $('#sb-count').textContent=cnt;
+    $('#sb-open-one').onclick=()=>openStackedBoxes(false);
+    $('#sb-open-all').onclick=()=>openStackedBoxes(true);
+  }
+}
+async function openStackedBoxes(all){
+  if(!user||!sb)return;
+  try{
+    const r=await rpc('open_stacked_box',{p_all:!!all});
+    await loadProfile();renderAcct();renderStackedBoxes();
+    if(r&&r.opened>0){
+      openModal(`<div class="boxr"><div class="boxi open" style="font-size:64px">🎁</div><h3>🎉 فتحت ${r.opened===1?'صندوقاً واحداً':r.opened+' صناديق'}!</h3><div class="bigcoin">${COIN} <b>+${r.coins}</b></div>${r.rare?'<div class="tg" style="margin-top:8px">🌟 حصلت على جائزة نادرة!</div>':''}<button class="btn wide" id="sb-ok" style="margin-top:16px">رائع</button></div>`,()=>{$('#sb-ok').onclick=closeModal});
+    }
+  }catch(e){say(errMsg(e))}
+}
 async function checkHalfHourBox(){
   if(!user||!sb)return;
   try{
     const r=await rpc('claim_half_hour_box');
-    if(r&&r.claimed){
-      await loadProfile();renderAcct();
-      openModal(`<div class="boxr"><div class="boxi open" style="font-size:64px">🎁</div><h3>🎉 أتممت نصف ساعة دراسة!</h3><p class="mut">مكافأة الصندوق العشوائي (كل 30 دقيقة):</p><div class="bigcoin">${COIN} <b>+${r.coins}</b></div>${r.rare?'<div class="tg" style="margin-top:8px">🌟 مكافأة نادرة!</div>':''}<button class="btn wide" id="hbx-ok" style="margin-top:16px">رائع، استمرار</button></div>`,()=>{$('#hbx-ok').onclick=closeModal});
+    if(r&&r.added>0){
+      await loadProfile();renderAcct();renderStackedBoxes();
+      say(`🎁 أُضيف ${r.added===1?'صندوق مكافآت':r.added+' صناديق'} إلى رصيدك!`);
     }
   }catch(e){}
 }
@@ -308,7 +328,24 @@ async function showItem(s){
 /* =====================================================
    الحسابات · التقدم · الدوري · الأصدقاء
    ===================================================== */
-const TIERS=[['🥉','برونزي'],['🥈','فضي'],['🥇','ذهبي'],['💎','ياقوتي'],['👑','ماسي']];
+const FF_RANKS=[
+  {id:0,name:'برونز',en:'Bronze',color:'#cd7f32',g1:'#e6a15c',g2:'#7c4716',minH:0},
+  {id:1,name:'سيلفر',en:'Silver',color:'#94a3b8',g1:'#e2e8f0',g2:'#475569',minH:5},
+  {id:2,name:'غولد',en:'Gold',color:'#f59e0b',g1:'#fde68a',g2:'#b45309',minH:15},
+  {id:3,name:'بلاتينيوم',en:'Platinum',color:'#06b6d4',g1:'#a5f3fc',g2:'#0e7490',minH:35},
+  {id:4,name:'دايموند بنفسجي',en:'Diamond',color:'#a855f7',g1:'#e9d5ff',g2:'#6b21a8',minH:70},
+  {id:5,name:'هيرويك',en:'Heroic',color:'#ef4444',g1:'#fca5a5',g2:'#991b1b',minH:120},
+  {id:6,name:'غراند ماستر',en:'Grandmaster',color:'#eab308',g1:'#fef08a',g2:'#dc2626',minH:200}
+];
+function rankSvg(idx,size=32){
+  const r=FF_RANKS[Math.min(6,Math.max(0,idx||0))];
+  const uidG='rkg_'+r.id+'_'+Math.random().toString(36).slice(2,6);
+  const crown=r.id>=5?`<path d="M18 14 L24 6 L32 13 L40 6 L46 14 Z" fill="#fde047" stroke="#92400e" stroke-width="1.5"/>`:'';
+  const wings=r.id>=3?`<path d="M10 26 L2 20 L6 34 L12 36 Z M54 26 L62 20 L58 34 L52 36 Z" fill="${r.g1}" opacity=".85"/>`:'';
+  return `<svg class="ff-emblem" style="width:${size}px;height:${size}px;--rk-c:${r.color}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${uidG}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${r.g1}"/><stop offset="100%" stop-color="${r.g2}"/></linearGradient></defs>${wings}${crown}<polygon points="32,8 52,20 48,46 32,58 16,46 12,20" fill="url(#${uidG})" stroke="#fff" stroke-width="2"/><polygon points="32,15 45,24 42,42 32,50 22,42 19,24" fill="rgba(0,0,0,0.22)"/><polygon points="32,20 39,32 32,44 25,32" fill="#fff" opacity=".9"/></svg>`;
+}
+function renderStarsHtml(stars=1){let h='<div class="ff-stars">';for(let i=1;i<=5;i++)h+=`<span class="ff-star ${i<=stars?'on':''}">★</span>`;return h+'</div>';}
+const TIERS=FF_RANKS.map(r=>[rankSvg(r.id,24),r.name]);
 const WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const loadingCard='<div class="card empty mut">جارٍ التحميل…</div>';
 function errCard(el,e){el.innerHTML=`<div class="card empty"><p>${errMsg(e)}</p><button class="btn g" id="rt">إعادة المحاولة</button></div>`;$('#rt').onclick=renderPage}
@@ -328,7 +365,7 @@ function renderPage(){
 }
 
 /* ---- auth ---- */
-const PROF_COLS='username,is_public,tier,display_name,avatar_url,badges,ref_code,coins,ref_count,banned';
+const PROF_COLS='username,is_public,tier,rank_tier,rank_stars,rank_shields,pending_boxes,streak_freezes,streak_frozen_until,display_name,avatar_url,badges,ref_code,coins,ref_count,banned';
 const PROF_ADM=PROF_COLS+',is_admin,admin_badges,hidden_badges';
 const PROF_FULL=PROF_ADM+',equipped';
 const ANON='طالب مجهول';
@@ -757,7 +794,7 @@ function applyEquip(){
   if(th)root.dataset.skin=th;else delete root.dataset.skin;
   try{if(th)localStorage.setItem('trkiz.skin',th);else localStorage.removeItem('trkiz.skin')}catch(e){}
   COIN=(user&&ICONS[eqId('coin_icon')])||COIN0;
-  const fb=$('#fmb');if(fb)fb.hidden=!(user&&owns('fm_focus'));
+  const fb=$('#fmb');if(fb)fb.hidden=false;
   if(!(user&&owns('fm_focus')))fmOff();
   renderAcct();renderBar();
 }
@@ -1799,3 +1836,206 @@ function renderAIDrawer(){
     launchAIPopup(curBot,txt);
   };
 }
+
+
+/* ========== التحديث الشامل: الثيمات الـ 3 + الصوت المزدوج + Realtime + المخططات + الأدمن ========== */
+const FREE_THEMES=['light','dark','midnight'];
+function applyFreeTheme(th){
+  const t=FREE_THEMES.includes(th)?th:(localStorage.getItem('trkiz.freeTheme')||'light');
+  document.documentElement.dataset.theme=t;
+  localStorage.setItem('trkiz.freeTheme',t);
+  const btn=$('#thm-btn');
+  if(btn)btn.textContent=t==='light'?'☀️':(t==='dark'?'🌙':'🌌');
+}
+function cycleFreeTheme(){
+  const curTh=document.documentElement.dataset.theme||'light';
+  const next=FREE_THEMES[(FREE_THEMES.indexOf(curTh)+1)%FREE_THEMES.length];
+  applyFreeTheme(next);
+  const labels={light:'المظهر الفاتح ☀️',dark:'المظهر الداكن 🌙',midnight:'ثيم منتصف الليل الزمردي 🌌'};
+  say('تم التبديل إلى '+labels[next]);
+}
+if($('#thm-btn'))$('#thm-btn').onclick=cycleFreeTheme;
+applyFreeTheme();
+
+// Dual Ambient Audio Mixer with smooth fade-in/out
+const AMB_DUAL={ctx:null,slots:[{id:'',src:null,gain:null,vol:0.55},{id:'',src:null,gain:null,vol:0.35}]};
+function createDualNoise(ctx,id){
+  const sr=ctx.sampleRate,len=sr*3,buf=ctx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  let b0=0,b1=0,b2=0,last=0;
+  for(let i=0;i<len;i++){
+    const w=Math.random()*2-1;
+    if(id==='sd_brown'){last=(last+0.02*w)/1.02;d[i]=last*3.2;}
+    else if(id==='sd_rain'){d[i]=w*(Math.random()>0.985?0.9:0.28);}
+    else if(id==='sd_ocean'){const wave=0.5+0.5*Math.sin(i/(sr*0.65));b0=0.96*b0+0.04*w;d[i]=b0*2.5*wave;}
+    else{b0=0.997*b0+w*0.029;b1=0.985*b1+w*0.032;b2=0.950*b2+w*0.048;d[i]=(b0+b1+b2)*0.5;}
+  }
+  const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;return src;
+}
+const _origAmbSync=typeof ambSync==='function'?ambSync:null;
+ambSync=function(running){
+  [0,1].forEach(idx=>{
+    const slot=AMB_DUAL.slots[idx];
+    const sel=$('#amb-sel-'+(idx+1)),volEl=$('#amb-vol-'+(idx+1));
+    const wantId=sel?sel.value:'';
+    slot.vol=volEl?(+volEl.value)/100:slot.vol;
+    if(running&&wantId){
+      if(!AMB_DUAL.ctx)AMB_DUAL.ctx=new (window.AudioContext||window.webkitAudioContext)();
+      if(AMB_DUAL.ctx.state==='suspended')AMB_DUAL.ctx.resume();
+      if(slot.id!==wantId||!slot.src){
+        if(slot.src){try{slot.src.stop()}catch(e){}}
+        const g=AMB_DUAL.ctx.createGain();
+        g.gain.setValueAtTime(0.001,AMB_DUAL.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.001,slot.vol*0.25),AMB_DUAL.ctx.currentTime+0.8);
+        const src=createDualNoise(AMB_DUAL.ctx,wantId);
+        src.connect(g);g.connect(AMB_DUAL.ctx.destination);src.start();
+        slot.id=wantId;slot.src=src;slot.gain=g;
+      }else if(slot.gain){
+        slot.gain.gain.setTargetAtTime(slot.vol*0.25,AMB_DUAL.ctx.currentTime,0.08);
+      }
+    }else if(slot.src){
+      const oldSrc=slot.src,oldGain=slot.gain;
+      slot.src=null;slot.gain=null;slot.id='';
+      try{oldGain.gain.setTargetAtTime(0.0001,AMB_DUAL.ctx.currentTime,0.15);setTimeout(()=>{try{oldSrc.stop()}catch(e){}},450);}catch(e){}
+    }
+  });
+};
+[1,2].forEach(i=>{
+  const s=$('#amb-sel-'+i),v=$('#amb-vol-'+i);
+  if(s)s.onchange=()=>{localStorage.setItem('trkiz.amb'+i,s.value);ambSync(S.subs.some(x=>x.tm&&x.tm.run))};
+  if(v)v.oninput=()=>{localStorage.setItem('trkiz.ambv'+i,v.value);ambSync(S.subs.some(x=>x.tm&&x.tm.run))};
+  if(s&&localStorage.getItem('trkiz.amb'+i))s.value=localStorage.getItem('trkiz.amb'+i);
+  if(v&&localStorage.getItem('trkiz.ambv'+i))v.value=localStorage.getItem('trkiz.ambv'+i);
+});
+
+// Rank-Up Celebration Screen
+function showRankUpCelebration(newTierIdx,stars=1){
+  const r=FF_RANKS[Math.min(6,Math.max(0,newTierIdx))];
+  const ov=document.createElement('div');ov.className='rankup-overlay';
+  ov.innerHTML=`<div style="font-size:15px;letter-spacing:1px;color:#fbbf24;font-weight:700">🎉 ترقية رتبة جديدة!</div><div class="rankup-badge" style="margin:16px 0">${rankSvg(r.id,126)}</div><h2 style="font-size:30px;margin:4px 0;color:${r.g1}">${r.name}</h2>${renderStarsHtml(stars)}<p style="max-width:340px;color:#cbd5e1;margin:12px 0 20px">واصل التركيز لجمع المزيد من النجوم وحماية رتبتك!</p><button class="btn o" id="rk-close" style="min-width:160px">متابعة الدراسة 🚀</button>`;
+  document.body.appendChild(ov);
+  try{const c=new (window.AudioContext||window.webkitAudioContext)();[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0.22,c.currentTime+i*0.11);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+i*0.11+0.35);o.start(c.currentTime+i*0.11);o.stop(c.currentTime+i*0.11+0.35)})}catch(e){}
+  ov.querySelector('#rk-close').onclick=()=>ov.remove();
+}
+
+// Supabase Realtime Sync
+let rtLiveChannel=null;
+function initRealtimeSync(){
+  if(!sb||!user)return;
+  if(rtLiveChannel){try{sb.removeChannel(rtLiveChannel)}catch(e){}}
+  rtLiveChannel=sb.channel('trkiz-live-'+user.id)
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles',filter:'id=eq.'+user.id},payload=>{
+      const oldTier=prof?(prof.rank_tier??prof.tier??0):0;
+      prof={...(prof||{}),...payload.new};
+      const newTier=prof.rank_tier??prof.tier??0;
+      renderAcct();renderStackedBoxes();
+      if(newTier>oldTier)showRankUpCelebration(newTier,prof.rank_stars||1);
+      if(S.nav==='progress')renderProgress($('#pg-progress'));
+    }).subscribe();
+}
+
+// Hook into afterAuth & renderProgress
+const _origAfterAuth=afterAuth;
+afterAuth=async function(){
+  await _origAfterAuth();
+  renderStackedBoxes();
+  initRealtimeSync();
+};
+
+const _origRenderProgress=renderProgress;
+renderProgress=function(el){
+  _origRenderProgress(el);
+  if(!el)return;
+  const rkIdx=(prof&&(prof.rank_tier??prof.tier))||0;
+  const rk=FF_RANKS[Math.min(6,Math.max(0,rkIdx))];
+  const stars=(prof&&prof.rank_stars)||1;
+  const shields=(prof&&prof.rank_shields)||0;
+  const freezes=(prof&&prof.streak_freezes)||0;
+  const list=S.subs.map(s=>({name:s.name,sec:s.focus||0})).sort((a,b)=>b.sec-a.sec);
+  const maxSec=Math.max(1,...list.map(x=>x.sec));
+  const totalSec=list.reduce((a,b)=>a+b.sec,0);
+  const chartRows=list.length?list.map(x=>{
+    const w=Math.round((x.sec/maxSec)*100),pAll=totalSec?Math.round((x.sec/totalSec)*100):0;
+    return `<div class="subj-chart-row"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-notr>${esc(x.name)}</b><div class="subj-bar-bg"><div class="subj-bar-fill" style="width:${w}%"></div></div><span class="mut" style="text-align:left;font-size:12px">${hm(x.sec)} (${pAll}%)</span></div>`;
+  }).join(''):'<div class="mut">أضف موادك الدراسية لرؤية توزيع ساعاتك هنا.</div>';
+
+  const extraCard=document.createElement('div');
+  extraCard.innerHTML=`
+    <div class="ff-rank-card" style="--rk-c:${rk.color};margin:14px 0">
+      ${rankSvg(rk.id,56)}
+      <div class="grow">
+        <div class="row" style="justify-content:space-between">
+          <b style="font-size:18px;color:${rk.color}">${rk.name}</b>
+          <span class="chip">🛡️ دروع الحماية: ${shields}</span>
+        </div>
+        ${renderStarsHtml(stars)}
+        <div class="row" style="margin-top:10px;gap:8px">
+          <button class="btn g s" id="btn-buy-frz">❄️ شراء مجمّد حماسة (80) · لديك ${freezes}</button>
+          <button class="btn g s" id="btn-use-frz" ${freezes<1?'disabled':''}>تفعيل التجميد الآن</button>
+          <button class="btn g s" id="btn-buy-shd">🛡️ شراء درع رتبة (120)</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <b>📊 توزيع ساعات الدراسة حسب المواد</b>
+      <div style="margin-top:10px">${chartRows}</div>
+    </div>`;
+  el.prepend(extraCard);
+  $('#btn-buy-frz').onclick=async()=>{try{await rpc('buy_protection_item',{p_kind:'streak_freeze'});await loadProfile();renderAcct();say('❄️ تم شراء مجمّد الحماسة!');renderProgress(el)}catch(e){say(errMsg(e))}};
+  $('#btn-use-frz').onclick=async()=>{try{await rpc('activate_streak_freeze');await loadProfile();say('❄️ تم تفعيل مجمّد الحماسة بنجاح!');renderProgress(el)}catch(e){say(errMsg(e))}};
+  $('#btn-buy-shd').onclick=async()=>{try{await rpc('buy_protection_item',{p_kind:'rank_shield'});await loadProfile();renderAcct();say('🛡️ تم شراء درع حماية الرتبة!');renderProgress(el)}catch(e){say(errMsg(e))}};
+};
+
+// Full Admin Control Modal Override
+const _origAdminAct=adminAct;
+adminAct=function(a,u){
+  if(a==='edit'){
+    const refresh=()=>adminLoadAllUsers($('#aq')?$('#aq').value:'');
+    const curTier=u.rank_tier??u.tier??0;
+    openModal(`
+      <h3>🛡️ التحكم الشامل · <span data-notr>${esc(u.username||u.display_name||'')}</span></h3>
+      <div class="two" style="margin-top:10px">
+        <label class="fld">العملات (Coins)<input type="number" id="adm-c" value="${u.coins||0}"></label>
+        <label class="fld">الرتبة (Free Fire)
+          <select id="adm-rk">${FF_RANKS.map(r=>`<option value="${r.id}" ${curTier===r.id?'selected':''}>${r.name}</option>`).join('')}</select>
+        </label>
+        <label class="fld">النجوم (1 - 5)<input type="number" id="adm-st" min="1" max="5" value="${u.rank_stars||1}"></label>
+        <label class="fld">دروع حماية الرتبة<input type="number" id="adm-sh" min="0" value="${u.rank_shields||0}"></label>
+        <label class="fld">مجمّد الحماسة ❄️<input type="number" id="adm-fr" min="0" value="${u.streak_freezes||0}"></label>
+        <label class="fld">الصناديق المكدسة 🎁<input type="number" id="adm-bx" min="0" value="${u.pending_boxes||0}"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="chk"><input type="checkbox" id="adm-ban" ${u.banned?'checked':''}> حظر الحساب</label>
+        <label class="chk"><input type="checkbox" id="adm-isadm" ${u.is_admin?'checked':''}> صلاحية أدمن</label>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="adm-save">حفظ التعديلات</button>
+        <button class="btn g" id="adm-cancel">إغلاق</button>
+      </div>
+    `,()=>{
+      $('#adm-cancel').onclick=closeModal;
+      $('#adm-save').onclick=async()=>{
+        try{
+          await rpc('admin_full_control',{
+            p_user:u.id,
+            p_coins:+$('#adm-c').value,
+            p_rank_tier:+$('#adm-rk').value,
+            p_rank_stars:+$('#adm-st').value,
+            p_rank_shields:+$('#adm-sh').value,
+            p_streak_freezes:+$('#adm-fr').value,
+            p_pending_boxes:+$('#adm-bx').value,
+            p_banned:$('#adm-ban').checked,
+            p_is_admin:$('#adm-isadm').checked
+          });
+          closeModal();say('تم تحديث بيانات المستخدم فوراً ✅');refresh();
+        }catch(e){say(errMsg(e))}
+      };
+    });
+    return;
+  }
+  return _origAdminAct(a,u);
+};
+
+window.addEventListener('beforeunload',()=>{
+  S.subs.forEach(s=>{if(s.tm&&s.tm.run)s.tm.lastAt=Date.now()});
+  try{localStorage.setItem(curKey,JSON.stringify(S))}catch(e){}
+});

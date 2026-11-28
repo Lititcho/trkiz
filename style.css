@@ -534,3 +534,40 @@ footer{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .adu{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 .adu-acts{display:flex;flex-wrap:wrap;gap:5px}
 .adu-acts .btn.s{padding:5px 9px;font-size:12px}
+
+
+/* ========== التحديث الشامل: الثيمات الـ 3 المجانية + رتب Free Fire + المخططات ========== */
+:root[data-theme="light"]{
+  --bg:#f8f4ea;--card:#fffdf8;--ink:#1d2b24;--mut:#6b7a80;--line:#e8dfc8;
+  --g:#0b5a3c;--o:#f2a03d;--dark:#253a2f;--chip:#efe5d0;--on-g:#fff;--red:#c4432c;
+}
+:root[data-theme="dark"]{
+  --bg:#151b18;--card:#1e2723;--ink:#eee9dc;--mut:#98a59f;--line:#33403a;
+  --g:#4cc38a;--o:#f2a03d;--dark:#0e1411;--chip:#2a3530;--on-g:#0e1411;--red:#ff8a73;
+}
+:root[data-theme="midnight"]{
+  --bg:#09111e;--card:#101c2e;--ink:#e6f1ff;--mut:#8aa2c0;--line:#1e324d;
+  --g:#10b981;--o:#f59e0b;--dark:#060c16;--chip:#172740;--on-g:#04130d;--red:#f87171;
+  --sh:0 4px 20px rgba(0,0,0,0.45);
+}
+
+.ff-rank-card{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--rk-c,#cd7f32) 16%,var(--card)),var(--card));border:1.5px solid color-mix(in srgb,var(--rk-c,#cd7f32) 55%,var(--line));box-shadow:0 6px 20px -10px var(--rk-c,#cd7f32)}
+.ff-emblem{width:54px;height:54px;flex-shrink:0;filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--rk-c,#cd7f32) 45%,transparent))}
+.ff-stars{display:flex;gap:4px;margin-top:4px;font-size:16px}
+.ff-star{color:#555;opacity:.35;transition:transform .25s,color .25s}
+.ff-star.on{color:#fbbf24;opacity:1;text-shadow:0 0 8px rgba(251,191,36,.75);transform:scale(1.08)}
+
+.rankup-overlay{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at center,rgba(16,28,46,.94),rgba(5,9,16,.98));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px;animation:rkFade .35s ease}
+.rankup-badge{width:130px;height:130px;animation:rkPop .65s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rkFade{from{opacity:0}to{opacity:1}}
+@keyframes rkPop{0%{transform:scale(.2) rotate(-15deg);opacity:0}70%{transform:scale(1.12) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+
+.subj-chart-row{display:grid;grid-template-columns:110px 1fr 78px;align-items:center;gap:10px;margin:8px 0}
+.subj-bar-bg{height:12px;background:var(--chip);border-radius:99px;overflow:hidden}
+.subj-bar-fill{height:100%;background:linear-gradient(90deg,var(--g),var(--o));border-radius:99px;transition:width .4s ease}
+
+@media (max-width:640px){
+  #tcard{gap:8px}
+  #tcard .big{font-size:32px;width:100%;text-align:center}
+  .snd-ctl{width:100%;justify-content:space-between}
+}
