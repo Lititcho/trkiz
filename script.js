@@ -5,7 +5,10 @@ let COIN='<svg class="ci" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGr
 
 /* شارة التوثيق الزرقاء بنجمة ثمانية (مثل إنستغرام وفيسبوك) */
 const VERIFY_SVG=(lg)=>`<svg class="vbadge ${lg?'lg':''}" viewBox="0 0 24 24" aria-label="موثّق" title="حساب موثّق"><path fill="#1877F2" d="M12 1.2l2.6 2.1 3.3-.4.8 3.2 3 1.3-.9 3.2 1.8 2.8-2.3 2.4.2 3.3-3.2.7-1.4 3-3.1-1.1-2.8 1.9-2.5-2.2-3.3.3-.9-3.2-3-1.4.8-3.2L1.4 10l2.3-2.4-.2-3.3 3.2-.7 1.4-3 3.1 1.1L12 1.2z"/><path fill="#fff" d="M10.4 16.2L6.8 12.6l1.4-1.4 2.2 2.2 5.4-5.4 1.4 1.4-6.8 6.8z"/></svg>`;
-const vBadge=(p,lg)=>(p&&p.verified)?VERIFY_SVG(lg):'';
+const VSET=new Set(); /* أسماء المستخدمين الموثّقين (تُجلب من السيرفر لتظهر الشارة في الدوري وكل القوائم) */
+const isVer=p=>!!p&&(p.verified===true||VSET.has(String(p.user||p.username||'').toLowerCase()));
+const vBadge=(p,lg)=>isVer(p)?VERIFY_SVG(lg):'';
+async function loadVerified(){try{const a=await rpc('verified_users');VSET.clear();(a||[]).forEach(u=>VSET.add(String(u).toLowerCase()))}catch(e){}}
 
 /* ---- cloud (Supabase) ---- */
 const CFG=window.TRKIZ_CONFIG||{};
@@ -416,7 +419,7 @@ async function afterAuth(){
   prof=null;P=null;checkBan();if(!user){INV=null;applyEquip();if(rtChannel){try{sb.removeChannel(rtChannel)}catch(e){}rtChannel=null}}
   if(user){
     await loadProfile();renderAcct();
-    await Promise.all([loadCustom(),loadShop()]);
+    await Promise.all([loadCustom(),loadShop(),loadVerified()]);
     await syncRewards(true);
     try{await loadProgress();syncBadges()}catch(e){}
     handlePendingJoin();claimRef();setupRealtime();
@@ -694,7 +697,7 @@ function renderStrip(){
 async function pageLeague(){
   const el=$('#pg-league');if(gate(el,'الدوري الأسبوعي'))return;
   el.innerHTML=loadingCard;
-  let r;try{r=await rpc('join_league')}catch(e){errCard(el,e);return}
+  let r;try{r=(await Promise.all([rpc('join_league'),loadVerified()]))[0]}catch(e){errCard(el,e);return}
   if(S.nav!=='league')return;
   const n=r.members.length,rk=FF_RANKS[r.tier]||FF_RANKS[0],left=Math.max(0,Math.ceil((new Date(r.week_end+'T23:59:59Z')-Date.now())/864e5));
   el.innerHTML=`<div class="card ff-rank-card" style="padding:18px 22px">
@@ -1722,7 +1725,7 @@ async function msgClick(e){
 
 /* ---- start ---- */
 renderNav();render();renderAcct();
-if(sb){loadFlags();loadShop()}
+if(sb){loadFlags();loadShop();loadVerified()}
 if(sb){
   sb.auth.onAuthStateChange((ev,sess)=>{
     const nu=sess?sess.user:null;
