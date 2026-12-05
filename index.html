@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0b5a3c">
 <title>تركيز</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans+Hebrew:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -21,8 +21,10 @@
     <button data-nav="shop">المتجر</button>
     <button data-nav="admin" id="navadm" hidden>🛡️ الإدارة</button>
   </nav>
-  <div class="tools"><label class="lngw" title="اللغة"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.500 18.300 12 21c-2.500-2.700-3.800-5.700-3.800-9S9.500 5.700 12 3z"/></svg><select id="lng" class="lng" aria-label="اللغة" data-notr></select></label><button class="icon" id="thm-btn" type="button" title="تبديل المظهر (فاتح / داكن / زمردي)">🌓</button><div class="acct" id="acct"></div></div>
+  <div class="tools"><label class="lngw" title="اللغة"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.500 18.300 12 21c-2.500-2.700-3.800-5.700-3.800-9S9.500 5.700 12 3z"/></svg><select id="lng" class="lng" aria-label="اللغة" data-notr></select></label><div class="acct" id="acct"></div></div>
 </div></header>
+
+<div id="msg-toast-host" aria-live="polite"></div>
 
 <div class="w">
   <div id="ann" class="ann" hidden></div>
@@ -34,46 +36,11 @@
     <div id="work" hidden>
       <div class="mut">📚 جلسة الدراسة</div>
       <div class="row" style="align-items:baseline"><h2 id="sn" data-notr></h2><span class="mut" id="sf"></span></div>
-      <div id="stacked-boxes-bar" class="card row" hidden style="justify-content:space-between;background:linear-gradient(135deg,color-mix(in srgb,var(--o) 14%,var(--card)),var(--card));border-color:var(--o);margin-bottom:10px">
-        <div class="row">
-          <span style="font-size:26px">🎁</span>
-          <div>
-            <b>لديك <span id="sb-count">0</span> صناديق مكافآت جاهزة للفتح!</b>
-            <div class="mut">تتراكم تلقائياً كل 30 دقيقة تركيز دون أن تضيع.</div>
-          </div>
-        </div>
-        <div class="row">
-          <button class="btn o" id="sb-open-one" type="button">فتح صندوق</button>
-          <button class="btn g" id="sb-open-all" type="button">فتح الكل</button>
-        </div>
-      </div>
       <div class="card row" id="tcard">
         <span class="big" id="tt">25:00</span>
         <button class="chip" data-pre="15">15د</button><button class="chip" data-pre="25">25د</button><button class="chip" data-pre="45">45د</button><button class="chip" data-pre="60">60د</button>
         <input id="tc" type="number" min="1" max="240" style="width:80px" aria-label="دقائق">
-        <button class="btn" id="tgo">ابدأ</button><button class="btn g" id="trs">إعادة</button><button class="btn g" id="fmb" type="button">🧘 وضع التركيز</button>
-        <div class="snd-ctl" id="sndctl" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <div class="row" style="gap:4px">
-            <select id="amb-sel-1" aria-label="الصوت الأول">
-              <option value="">🔇 صوت 1</option>
-              <option value="sd_rain">🌧️ مطر</option>
-              <option value="sd_ocean">🌊 أمواج</option>
-              <option value="sd_wind">🍃 نسيم</option>
-              <option value="sd_brown">🟤 ضوضاء بنية</option>
-            </select>
-            <input type="range" id="amb-vol-1" min="0" max="100" value="55" style="width:65px" title="مستوى الصوت 1">
-          </div>
-          <div class="row" style="gap:4px">
-            <select id="amb-sel-2" aria-label="الصوت الثاني (دمج)">
-              <option value="">➕ دمج صوت 2</option>
-              <option value="sd_rain">🌧️ مطر</option>
-              <option value="sd_ocean">🌊 أمواج</option>
-              <option value="sd_wind">🍃 نسيم</option>
-              <option value="sd_brown">🟤 ضوضاء بنية</option>
-            </select>
-            <input type="range" id="amb-vol-2" min="0" max="100" value="35" style="width:65px" title="مستوى الصوت 2">
-          </div>
-        </div>
+        <button class="btn" id="tgo">ابدأ</button><button class="btn g" id="trs">إعادة</button><button class="btn g" id="fmb" hidden>🧘 وضع التركيز</button>
         <div class="bar"><i id="tb"></i></div>
       </div>
       <div id="exam" class="exam"></div>
@@ -108,19 +75,11 @@
 
   <footer><button class="lnk" id="fbk" type="button">💬 ملاحظات واقتراحات</button> · powered by <b>lititcho</b> · <a href="mailto:haithamafkir1@gmail.com">haithamafkir1@gmail.com</a> · <a href="https://www.instagram.com/lititcho/" target="_blank" rel="noopener">Instagram</a></footer>
 </div>
-<aside id="ai-drawer" class="ai-drawer" hidden aria-label="الذكاء الاصطناعي">
-  <div class="aid-head">
-    <b>🤖 مساعد الذكاء الاصطناعي</b>
-    <div class="aid-tabs" id="aid-tabs"></div>
-    <button type="button" id="aid-close" aria-label="إغلاق">✕</button>
-  </div>
-  <div class="aid-body" id="aid-body"></div>
-</aside>
 <div id="ov"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="i18n.js?v=6"></script>
-<script src="script.js?v=6"></script>
+<script src="i18n.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
