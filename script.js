@@ -72,7 +72,7 @@ function openModal(h,bind){const o=$('#ov');o.innerHTML=`<div class="modal" role
 const closeModal=()=>{const o=$('#ov'),m=o.querySelector('.modal');if(!m||m.classList.contains('out'))return;m.classList.add('out');setTimeout(()=>{if(o.querySelector('.modal.out'))o.innerHTML=''},200)};
 function confirmBox(h,ok,yes){openModal(h+`<div class="row" style="margin-top:14px"><button class="btn" id="y">${yes||'نعم'}</button><button class="btn g" id="n">إلغاء</button></div>`,()=>{$('#n').onclick=closeModal;$('#y').onclick=()=>{closeModal();ok()}})}
 function say(t){const e=document.createElement('div');e.className='say';e.innerHTML=`<div>${esc(t)}</div>`;document.body.appendChild(e);setTimeout(()=>e.remove(),3400)}
-const ERR={user_not_found:'المستخدم غير موجود',not_friends:'أنت لست صديقاً لهذا المستخدم',already_friends:'أنتما صديقان بالفعل',already_sent:'أرسلت طلباً لهذا المستخدم من قبل',too_many_requests:'لديك طلبات معلّقة كثيرة',friends_full:'قائمة أصدقائك ممتلئة',too_many_groups:'وصلت للحد الأقصى من المجموعات',group_full:'المجموعة ممتلئة (30 عضواً)',bad_body:'النص قصير أو طويل جداً',too_fast:'مهلاً، أرسل ببطء قليلاً',banned:'حسابك محظور',not_authenticated:'سجّل دخولك أولاً',already_in_team:'أنت في فريق بالفعل',not_found:'الرمز غير صحيح',team_full:'الفريق ممتلئ (30 عضواً)',bad_name:'الاسم يجب أن يكون بين 2 و40 حرفاً',challenge_ended:'انتهى هذا التحدي',forbidden:'ليست لديك صلاحية',not_enough_coins:'عملاتك لا تكفي',max_reached:'وصلت للحد الأقصى من هذا العنصر',not_owned:'لا تملك هذا العنصر',boost_cap:'وصلت لسقف التعزيز الأسبوعي (240 دقيقة)',referral_off:'نظام الإحالة متوقف حالياً',bad_value:'قيمة غير صحيحة',self_action:'لا يمكنك تنفيذ هذا على حسابك',bad:'قيمة غير صحيحة',challenge_full:'التحدي ممتلئ'};
+const ERR={friend_not_in_league:'صديقك لم يدخل الدوري هذا الأسبوع بعد',tier_mismatch:'صديقك في درجة دوري مختلفة عن درجتك',already_same_group:'صديقك في مجموعتك بالفعل',not_in_league:'افتح صفحة الدوري أولاً ثم أعد المحاولة',user_not_found:'المستخدم غير موجود',not_friends:'أنت لست صديقاً لهذا المستخدم',already_friends:'أنتما صديقان بالفعل',already_sent:'أرسلت طلباً لهذا المستخدم من قبل',too_many_requests:'لديك طلبات معلّقة كثيرة',friends_full:'قائمة أصدقائك ممتلئة',too_many_groups:'وصلت للحد الأقصى من المجموعات',group_full:'المجموعة ممتلئة (30 عضواً)',bad_body:'النص قصير أو طويل جداً',too_fast:'مهلاً، أرسل ببطء قليلاً',banned:'حسابك محظور',not_authenticated:'سجّل دخولك أولاً',already_in_team:'أنت في فريق بالفعل',not_found:'الرمز غير صحيح',team_full:'الفريق ممتلئ (30 عضواً)',bad_name:'الاسم يجب أن يكون بين 2 و40 حرفاً',challenge_ended:'انتهى هذا التحدي',forbidden:'ليست لديك صلاحية',not_enough_coins:'عملاتك لا تكفي',max_reached:'وصلت للحد الأقصى من هذا العنصر',not_owned:'لا تملك هذا العنصر',boost_cap:'وصلت لسقف التعزيز الأسبوعي (240 دقيقة)',referral_off:'نظام الإحالة متوقف حالياً',bad_value:'قيمة غير صحيحة',self_action:'لا يمكنك تنفيذ هذا على حسابك',bad:'قيمة غير صحيحة',challenge_full:'التحدي ممتلئ'};
 const errMsg=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return 'تعذّر تنفيذ الطلب، حاول مرة أخرى'};
 
 let user=null,prof=null,P=null;
@@ -710,12 +710,32 @@ async function pageLeague(){
     </div>
   </div>
   <div class="card">
+    <div class="row" style="margin-bottom:10px"><button class="btn" id="lg-pull" type="button">👥 اسحب أصدقاءك لدوريك</button></div>
     <div class="lbs">${r.members.map((m,i)=>{
       const z=n>=10&&i<5?'up':(n>=10&&i>=n-5?'down':(n<10&&i<5&&n>1?'up':''));
       return`<div class="lb ${m.me?'me':''} ${z}"><span class="rk">${i+1}</span>${avHtml(m)}<span class="nm"${pfAttr(m)}>${nameHtml(m)}${m.me?' <span class="mut">(أنت)</span>':''}</span><span class="zi">${z==='up'?'▲':z==='down'?'▼':''}</span><span class="mn">${m.minutes*10} RP (${hm(m.minutes*60)})</span></div>`}).join('')}</div>
     <div class="legend mut"><span>أول 5 يصعدون الأسبوع القادم</span><span class="dn">آخر 5 ينزلون (إن كان العدد 10 فأكثر)</span></div>
     <p class="mut">من ذاكر أقل من 10 دقائق في الأسبوع ينزل مستوى. الترتيب بدقائق التركيز الفعلية من المؤقت.</p>
   </div>`;bindProfiles(el);
+  const pb=$('#lg-pull');if(pb)pb.onclick=openLeagueFriends;
+}
+async function openLeagueFriends(){
+  let list;
+  try{list=await rpc('league_friends')}catch(e){say(errMsg(e));return}
+  const ST={same:'<span class="mut">✓ في مجموعتك</span>',other_tier:'<span class="mut">درجة مختلفة</span>',not_joined:'<span class="mut">لم يدخل الدوري بعد</span>'};
+  const rows=(list||[]).map(f=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap">${avHtml(f)}<span class="nm" style="flex:1"${pfAttr(f)}>${nameHtml(f)}</span>${f.state==='pullable'?`<button class="btn s" type="button" data-lp="${esc(f.user)}">سحب</button>`:(ST[f.state]||'')}</div>`).join('')||'<div class="mut">ما عندك أصدقاء بعد. أضف أصدقاء من الرسائل أولاً.</div>';
+  openModal(`<b style="font-size:20px">👥 اسحب أصدقاءك لدوريك</b>
+    <p class="mut">تقدر تسحب أصدقاءك الذين في نفس درجتك إلى مجموعتك الحالية في الدوري (حتى 30 لاعباً). يجب أن يكون الصديق قد دخل الدوري هذا الأسبوع.</p>
+    <div style="max-height:50vh;overflow:auto">${rows}</div>
+    <div class="row" style="margin-top:12px"><button class="btn g" id="lp-c" type="button">إغلاق</button></div>`,o=>{
+    $('#lp-c').onclick=closeModal;
+    o.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>act(b,async()=>{
+      await rpc('league_pull_friend',{p_user:b.dataset.lp});
+      say('تم سحب صديقك إلى مجموعتك ✓');
+      closeModal();
+      if(S.nav==='league')pageLeague();
+    }));
+  });
 }
 
 /* ---- friends: team goal + friend challenges ---- */

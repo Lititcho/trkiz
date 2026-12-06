@@ -646,7 +646,19 @@ const ROWS=[
 ["تم إلغاء التوثيق","Verification removed","Vérification retirée","האימות הוסר"],
 ["إضافة عنصر جديد","Add a new item","Ajouter un objet","הוסף פריט חדש"],
 ["إضافة العنصر","Add item","Ajouter l’objet","הוסף פריט"],
-["الاسم الظاهر","Display name","Nom affiché","שם מוצג"]
+["الاسم الظاهر","Display name","Nom affiché","שם מוצג"],
+["👥 اسحب أصدقاءك لدوريك","👥 Pull your friends into your league","👥 Fais venir tes amis dans ta ligue","👥 משוך את החברים שלך לליגה"],
+["تقدر تسحب أصدقاءك الذين في نفس درجتك إلى مجموعتك الحالية في الدوري (حتى 30 لاعباً). يجب أن يكون الصديق قد دخل الدوري هذا الأسبوع.","You can pull friends who are in your same tier into your current league group (up to 30 players). The friend must have joined the league this week.","Tu peux faire venir dans ton groupe de ligue les amis de ton niveau (30 joueurs max). L’ami doit avoir rejoint la ligue cette semaine.","אפשר למשוך חברים מאותה דרגה לקבוצת הליגה שלך (עד 30 שחקנים). החבר צריך להיות רשום לליגה השבוע."],
+["سحب","Pull","Ajouter","משוך"],
+["✓ في مجموعتك","✓ In your group","✓ Dans ton groupe","✓ בקבוצה שלך"],
+["درجة مختلفة","Different tier","Autre niveau","דרגה שונה"],
+["لم يدخل الدوري بعد","Hasn’t joined the league yet","N’a pas encore rejoint la ligue","עוד לא הצטרף לליגה"],
+["تم سحب صديقك إلى مجموعتك ✓","Your friend was pulled into your group ✓","Ton ami a rejoint ton groupe ✓","החבר שלך נוסף לקבוצה שלך ✓"],
+["ما عندك أصدقاء بعد. أضف أصدقاء من الرسائل أولاً.","You have no friends yet. Add friends from Messages first.","Tu n’as pas encore d’amis. Ajoute-en depuis les messages.","אין לך חברים עדיין. הוסף חברים מההודעות."],
+["صديقك لم يدخل الدوري هذا الأسبوع بعد","Your friend hasn’t joined the league this week yet","Ton ami n’a pas encore rejoint la ligue cette semaine","החבר שלך עוד לא הצטרף לליגה השבוע"],
+["صديقك في درجة دوري مختلفة عن درجتك","Your friend is in a different league tier","Ton ami est dans un autre niveau de ligue","החבר שלך בדרגת ליגה אחרת"],
+["صديقك في مجموعتك بالفعل","Your friend is already in your group","Ton ami est déjà dans ton groupe","החבר שלך כבר בקבוצה שלך"],
+["افتح صفحة الدوري أولاً ثم أعد المحاولة","Open the League page first, then try again","Ouvre d’abord la page Ligue puis réessaie","פתח קודם את דף הליגה ונסה שוב"]
 ];
 const maps={};
 function build(lang){
