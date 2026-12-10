@@ -7,6 +7,9 @@
 <meta name="theme-color" content="#0b5a3c">
 <title>تركيز</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans+Hebrew:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -44,7 +47,7 @@
         <div class="bar"><i id="tb"></i></div>
       </div>
       <div id="exam" class="exam"></div>
-      <div class="tabs"><button class="tab" data-tab="v">🎬 الفيديوهات</button><button class="tab" data-tab="f">📂 التمارين والملفات</button></div>
+      <div class="tabs"><button class="tab" data-tab="v">🎬 الفيديوهات</button><button class="tab" data-tab="f">📂 التمارين والملفات</button><button class="tab" data-tab="t">✅ المهام</button></div>
 
       <section id="pv">
         <div class="card"><div class="row"><span class="big" id="op">0%</span><span class="mut">من وقت الدراسة</span><span class="sp"></span><span class="mut" id="ot"></span></div><div class="bar" style="margin-top:10px;height:12px"><i id="ob"></i></div></div>
@@ -57,6 +60,8 @@
           <div class="card"><div class="row"><input id="vu" placeholder="https://youtube.com/watch?v=..." style="flex:1" dir="ltr"><button class="btn" id="va">إضافة</button></div><div class="mut" style="margin:6px 4px" id="vc"></div><div id="vl"></div></div>
         </div>
       </section>
+
+      <section id="pt" hidden></section>
 
       <section id="pf">
         <div class="two"><div class="drop" id="dz"><div style="font-size:34px">📤</div><b>ارفع ملفاتك</b><div class="mut">أي صيغة: PDF، Word، PowerPoint، Excel، صور، فيديو، صوت… اسحبها هنا أو اضغط</div><input type="file" id="fi" multiple hidden></div>
@@ -81,5 +86,6 @@
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="script.js"></script>
+<script>if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>

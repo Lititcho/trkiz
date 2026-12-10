@@ -28,7 +28,7 @@ function readState(k){
     if(s.tm)s.tm.run=false;
   });
   if(!x.active&&x.subs[0])x.active=x.subs[0].id;
-  if(x.tab!=='f')x.tab='v';
+  if(x.tab!=='f'&&x.tab!=='t')x.tab='v';
   return x;
 }
 let curKey=KEY;try{const l=sb&&localStorage.getItem(LU);if(l)curKey=ukey(l)}catch(e){}
@@ -100,7 +100,7 @@ function render(){
   renderTimer();renderExam();applyTab();renderVL();renderFL();mountPlayer(s);showItem(s);upd();
 }
 function applyTab(){
-  $('#pv').hidden=S.tab!=='v';$('#pf').hidden=S.tab!=='f';
+  $('#pv').hidden=S.tab!=='v';$('#pf').hidden=S.tab!=='f';$('#pt').hidden=S.tab!=='t';if(S.tab==='t'){if(frame)cmd(frame,'pauseVideo');renderTasks()}
   $$('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===S.tab));
   if(S.tab==='f'&&frame)cmd(frame,'pauseVideo');if(S.tab==='f'&&pdfCur)setTimeout(()=>pdfCur&&pdfCur.relayout(true),30);
   if(S.tab==='v')$$('#fv video,#fv audio').forEach(m=>m.pause());
@@ -1757,3 +1757,28 @@ if(sb){
     },0);
   });
 }else renderPage();
+
+
+/* ---- المهام (محلية مع كل مادة، متوافقة مع البيانات القديمة) ---- */
+const PRI={high:'🔴 عالية',mid:'🟠 متوسطة',low:'🟢 منخفضة'},STAT={todo:'للإنجاز',doing:'قيد التنفيذ',done:'منجزة'};
+function renderTasks(){
+  const s=cur(),el=$('#pt');if(!s||!el)return;
+  s.tasks=Array.isArray(s.tasks)?s.tasks:[];
+  const today=dayKey(),f=el._f||'all',q=(el._q||'').toLowerCase();
+  const list=s.tasks.filter(t=>(f==='all'||t.st===f)&&(!q||t.t.toLowerCase().includes(q)));
+  const done=s.tasks.filter(t=>t.st==='done').length;
+  el.innerHTML=`<div class="card"><div class="row"><input id="tk-t" placeholder="مهمة جديدة…" style="flex:1" maxlength="120"><select id="tk-p" aria-label="الأولوية">${Object.entries(PRI).map(([k,v])=>`<option value="${k}"${k==='mid'?' selected':''}>${v}</option>`).join('')}</select><input id="tk-d" type="date" aria-label="الموعد"><button class="btn" id="tk-a">إضافة</button></div>
+  <div class="row" style="margin-top:10px"><input id="tk-q" placeholder="بحث…" value="${esc(el._q||'')}"><select id="tk-f" aria-label="تصفية"><option value="all">الكل</option>${Object.entries(STAT).map(([k,v])=>`<option value="${k}"${f===k?' selected':''}>${v}</option>`).join('')}</select><span class="sp"></span><span class="mut">${done}/${s.tasks.length} منجزة</span></div></div>
+  <div class="card" style="margin-top:10px">${list.length?list.map(t=>{const od=t.due&&t.st!=='done'&&t.due<today;return `<div class="row" data-id="${esc(t.id)}" style="padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-a="ck" ${t.st==='done'?'checked':''} aria-label="إنجاز"><span style="flex:1;${t.st==='done'?'text-decoration:line-through;opacity:.6':''}">${esc(t.t)}</span><span class="mut">${PRI[t.p]||''}</span>${t.due?`<span class="mut"${od?' style="color:var(--red)"':''}>${od?'⚠️ ':''}${esc(t.due)}</span>`:''}<select data-a="st" aria-label="الحالة">${Object.entries(STAT).map(([k,v])=>`<option value="${k}"${t.st===k?' selected':''}>${v}</option>`).join('')}</select><button class="btn g" data-a="go">🎯</button><button class="btn g" data-a="rm" aria-label="حذف">🗑</button></div>`}).join(''):'<div class="mut" style="text-align:center;padding:14px">لا توجد مهام بعد.</div>'}</div>`;
+  const add=()=>{const v=$('#tk-t').value.trim();if(!v)return;s.tasks.push({id:uid(),t:v.slice(0,120),p:$('#tk-p').value,due:$('#tk-d').value||'',st:'todo'});save();renderTasks()};
+  $('#tk-a').onclick=add;$('#tk-t').onkeydown=e=>{if(e.key==='Enter')add()};
+  $('#tk-q').oninput=e=>{el._q=e.target.value;const p=e.target.selectionStart;renderTasks();const n=$('#tk-q');n.focus();n.setSelectionRange(p,p)};
+  $('#tk-f').onchange=e=>{el._f=e.target.value;renderTasks()};
+  el.onclick=el.onchange=e=>{const r=e.target.closest('[data-id]'),a=e.target.dataset&&e.target.dataset.a;if(!r||!a)return;if(e.type==='click'&&(a==='ck'||a==='st'))return;
+    const t=s.tasks.find(x=>x.id===r.dataset.id);if(!t)return;
+    if(a==='rm'){s.tasks=s.tasks.filter(x=>x!==t)}
+    else if(a==='ck'){t.st=e.target.checked?'done':'todo'}
+    else if(a==='st'){t.st=e.target.value}
+    else if(a==='go'){if(t.st==='todo')t.st='doing';save();S.tab='v';applyTab();if(!cur().tm.run)$('#tgo').click();return}
+    save();renderTasks()};
+}
