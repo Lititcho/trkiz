@@ -28,7 +28,7 @@ function readState(k){
     if(s.tm)s.tm.run=false;
   });
   if(!x.active&&x.subs[0])x.active=x.subs[0].id;
-  if(x.tab!=='f'&&x.tab!=='t')x.tab='v';
+  if(!['f','t','n'].includes(x.tab))x.tab='v';
   return x;
 }
 let curKey=KEY;try{const l=sb&&localStorage.getItem(LU);if(l)curKey=ukey(l)}catch(e){}
@@ -100,7 +100,7 @@ function render(){
   renderTimer();renderExam();applyTab();renderVL();renderFL();mountPlayer(s);showItem(s);upd();
 }
 function applyTab(){
-  $('#pv').hidden=S.tab!=='v';$('#pf').hidden=S.tab!=='f';$('#pt').hidden=S.tab!=='t';if(S.tab==='t'){if(frame)cmd(frame,'pauseVideo');renderTasks()}
+  $('#pv').hidden=S.tab!=='v';$('#pf').hidden=S.tab!=='f';$('#pt').hidden=S.tab!=='t';$('#pn').hidden=S.tab!=='n';if(S.tab==='n'){if(frame)cmd(frame,'pauseVideo');renderNotes()}if(S.tab==='t'){if(frame)cmd(frame,'pauseVideo');renderTasks()}
   $$('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===S.tab));
   if(S.tab==='f'&&frame)cmd(frame,'pauseVideo');if(S.tab==='f'&&pdfCur)setTimeout(()=>pdfCur&&pdfCur.relayout(true),30);
   if(S.tab==='v')$$('#fv video,#fv audio').forEach(m=>m.pause());
@@ -1782,3 +1782,50 @@ function renderTasks(){
     else if(a==='go'){if(t.st==='todo')t.st='doing';save();S.tab='v';applyTab();if(!cur().tm.run)$('#tgo').click();return}
     save();renderTasks()};
 }
+
+
+/* ---- الملاحظات: تحرير غني + حفظ تلقائي + بحث + تصدير PDF (عبر الطباعة) ---- */
+const OKT=new Set(['B','I','U','H2','UL','OL','LI','BR','P','DIV','STRONG','EM']);
+function cleanHTML(h){
+  const d=new DOMParser().parseFromString('<body>'+String(h||'')+'</body>','text/html').body;
+  (function w(n){[...n.childNodes].forEach(c=>{
+    if(c.nodeType===3)return;
+    if(c.nodeType!==1||/^(SCRIPT|STYLE|IFRAME|OBJECT)$/.test(c.tagName)){c.remove();return}
+    if(!OKT.has(c.tagName)){w(c);c.replaceWith(...c.childNodes);return}
+    [...c.attributes].forEach(a=>c.removeAttribute(a.name));w(c)})})(d);
+  return d.innerHTML.slice(0,50000);
+}
+function renderNotes(){
+  const s=cur(),el=$('#pn');if(!s||!el)return;
+  s.notes=Array.isArray(s.notes)?s.notes:[];
+  const q=(el._q||'').toLowerCase(),sel=el._sel&&s.notes.find(n=>n.id===el._sel)?el._sel:null;el._sel=sel;
+  const list=s.notes.filter(n=>!q||(n.t+' '+n.h.replace(/<[^>]*>/g,' ')).toLowerCase().includes(q));
+  const n=sel&&s.notes.find(x=>x.id===sel);
+  el.innerHTML=`<div class="main" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)"><div class="card"><div class="row"><input id="nq" placeholder="بحث…" value="${esc(el._q||'')}" style="flex:1"><button class="btn" id="na">+ جديدة</button></div><div id="nl">${list.length?list.map(x=>`<div class="row" data-n="${esc(x.id)}" style="padding:8px 0;cursor:pointer;${x.id===sel?'font-weight:700':''}"><span style="flex:1">${esc(x.t||'بدون عنوان')}</span><button class="btn g" data-del="${esc(x.id)}" aria-label="حذف">🗑</button></div>`).join(''):'<div class="mut" style="padding:12px">لا توجد ملاحظات.</div>'}</div></div>
+  <div class="card">${n?`<input id="nt" value="${esc(n.t)}" placeholder="العنوان" maxlength="120" style="width:100%"><div class="row" style="margin:8px 0"><button class="btn g" data-c="formatBlock:h2">عنوان</button><button class="btn g" data-c="bold"><b>B</b></button><button class="btn g" data-c="italic"><i>I</i></button><button class="btn g" data-c="insertUnorderedList">• قائمة</button><button class="btn g" data-c="insertOrderedList">1. قائمة</button><span class="sp"></span><button class="btn g" id="npdf">PDF</button><span class="mut" id="nst">✓ محفوظ</span></div><div id="nb" contenteditable="true" dir="auto" style="min-height:260px;padding:10px;border:1px solid var(--line);border-radius:10px">${cleanHTML(n.h)}</div>`:'<div class="mut" style="padding:20px;text-align:center">اختر ملاحظة أو أنشئ واحدة جديدة.</div>'}</div></div>`;
+  $('#na').onclick=()=>{const x={id:uid(),t:'',h:'',u:Date.now()};s.notes.unshift(x);el._sel=x.id;save();renderNotes()};
+  $('#nq').oninput=e=>{el._q=e.target.value;const p=e.target.selectionStart;renderNotes();const i=$('#nq');i.focus();i.setSelectionRange(p,p)};
+  $('#nl').onclick=e=>{const d=e.target.dataset.del;if(d){if(confirm('حذف هذه الملاحظة؟')){s.notes=s.notes.filter(x=>x.id!==d);if(el._sel===d)el._sel=null;save();renderNotes()}return}
+    const r=e.target.closest('[data-n]');if(r){el._sel=r.dataset.n;renderNotes()}};
+  if(!n)return;
+  let tm=0;const stt=$('#nst'),commit=()=>{n.t=$('#nt').value;n.h=cleanHTML($('#nb').innerHTML);n.u=Date.now();saveNow();stt.textContent='✓ محفوظ'},
+    queue=()=>{stt.textContent='…';clearTimeout(tm);tm=setTimeout(commit,600)};
+  $('#nt').oninput=queue;$('#nb').oninput=queue;
+  el.onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(c){const [k,v]=c.split(':');$('#nb').focus();document.execCommand(k,false,v||null);queue()}};
+  $('#npdf').onclick=()=>{commit();const w=open('','_blank');if(!w)return;w.document.write(`<meta charset="utf-8"><title>${esc(n.t)}</title><body dir="auto" style="font-family:sans-serif;max-width:700px;margin:30px auto"><h1>${esc(n.t)}</h1>${cleanHTML(n.h)}</body>`);w.document.close();w.print()};
+  addEventListener('beforeunload',commit,{once:true});
+}
+
+/* ---- نسخة احتياطية: تصدير/استيراد بيانات الحساب المحلية (بدون الملفات المرفوعة) ---- */
+(function(){
+  const f=$('footer');if(!f)return;
+  const b=document.createElement('span');b.innerHTML=' · <button class="lnk" id="bk-x" type="button">⬇️ تصدير نسخة</button> · <button class="lnk" id="bk-i" type="button">⬆️ استعادة نسخة</button><input type="file" id="bk-f" accept=".json,application/json" hidden>';
+  f.appendChild(b);
+  $('#bk-x').onclick=()=>{saveNow();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([localStorage.getItem(curKey)||'{}'],{type:'application/json'}));a.download='trkiz-backup-'+dayKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+  $('#bk-i').onclick=()=>$('#bk-f').click();
+  $('#bk-f').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+    let o;try{o=JSON.parse(await file.text())}catch(x){alert('الملف غير صالح');return}
+    if(!o||!Array.isArray(o.subs)||o.subs.some(x=>!x||typeof x.name!=='string'||!x.id)){alert('هذه ليست نسخة تركيز صالحة');return}
+    if(!confirm('سيتم استبدال مواد هذا الحساب الحالية بـ'+o.subs.length+' مادة من النسخة. نسخة من بياناتك الحالية ستُحفظ تلقائياً. متابعة؟'))return;
+    try{saveNow();localStorage.setItem('tarkeez.prerestore.'+Date.now(),localStorage.getItem(curKey)||'{}');localStorage.setItem(curKey,JSON.stringify(o));location.reload()}catch(x){alert('تعذّرت الاستعادة (مساحة التخزين ممتلئة؟)')}};
+})();
