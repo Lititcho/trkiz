@@ -546,3 +546,9 @@ footer{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 @keyframes hpulse{50%{opacity:.45;transform:scale(1.08)}}
 @keyframes hjump{20%{transform:scale(1.04,.94)}55%{transform:translateY(-34px) rotate(-3deg)}80%{transform:scale(1.02,.97)}}
 @media(prefers-reduced-motion:reduce){.hfloat,.hring{animation:none}}
+/* الشخصية داخل نافذة البروفايل */
+.modal{align-items:flex-start}
+.modal .card{margin:auto}
+.modal .hv{height:clamp(170px,30vh,240px);width:100%;max-width:240px;margin:0 auto 10px}
+.modal .htilt{inset:18px 0}
+.modal .hring{width:120px;height:22px;margin-left:-60px;bottom:8px}
