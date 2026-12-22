@@ -2,50 +2,31 @@
 const HEROES={neo:{n:'Neo',c:['#1d5fe0','#17171f','#1d5fe0'],hair:'#3a2418'},luna:{n:'Luna',c:['#7b3fe4','#d9d2c6','#7b3fe4'],hair:'#2e1b14',long:1,phones:1},byte:{n:'Byte',c:['#f2f4f8','#2a2d3a','#35d0ff'],bot:1},raze:{n:'Raze',c:['#18161c','#18161c','#d9202e'],hair:'#4a2a18',hood:1},nova:{n:'Nova',c:['#f4eef2','#ddd3c4','#ff8fc0'],hair:'#5a3422',long:1,bow:1},zed:{n:'Zed',c:['#15121f','#15121f','#8b4dff'],hood:2,phones:1}};
 const SKINS=['الأصلي','ليلي','زمرد','لهب','ذهبي','محيط','وردي','ثلجي','ظل','أسطوري'];
 const PAL=[0,['#232946','#121629','#eebbc3'],['#0f8a5f','#14261f','#7dffc4'],['#d9480f','#241611','#ffc233'],['#d4a017','#2b2410','#fff1a8'],['#0b7285','#102a43','#66e3ff'],['#e64980','#f8d7e3','#ffffff'],['#e9f1fa','#aebfd4','#4dabf7'],['#101014','#1c1c24','#ff3355'],['#5f1bbf','#160a2e','#ffd43b']];
-let three;const load3=()=>three||(three=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';s.onload=ok;s.onerror=()=>{three=null;no()};document.head.appendChild(s)}));
-function buildHero(id,skin){
-  const T=THREE,h=HEROES[id]||HEROES.neo,[top,pant,acc]=PAL[skin]||h.c,root=new T.Group();
-  const mat=(c,glow)=>new T.MeshStandardMaterial({color:c,roughness:.6,emissive:glow?c:'#000'});
-  const add=(g,c,x,y,z,p=root,glow)=>{const m=new T.Mesh(g,mat(c,glow));m.position.set(x,y,z);p.add(m);return m};
-  const ball=(r,c,x,y,z,p,glow)=>add(new T.SphereGeometry(r,24,18),c,x,y,z,p,glow),cap=(r,l,c,x,y,z,p)=>add(new T.CapsuleGeometry(r,l,6,14),c,x,y,z,p),box=(w,H,d,c,x,y,z,p,glow)=>add(new T.BoxGeometry(w,H,d),c,x,y,z,p,glow);
-  const skinC='#e8ad86';
-  for(const s of[-1,1]){cap(.17,.8,h.bot?top:pant,s*.22,.75,0);cap(.17,.16,acc,s*.22,.15,.1).rotation.x=Math.PI/2;box(.36,.07,.55,'#fff',s*.22,.03,.1)}
-  cap(.4,.45,top,0,1.7,0);box(.3,.07,.05,h.bot?acc:'#fff',0,1.9,.4);box(.08,.24,.05,h.bot?acc:'#fff',0,1.76,.41);
-  const arms=[-1,1].map(s=>{const a=new T.Group();a.position.set(s*.5,1.98,0);a.rotation.z=s*.18;root.add(a);cap(.13,.6,top,0,-.38,0,a);ball(.13,h.bot||h.hood===2?top:skinC,0,-.86,0,a);return a});
-  const head=new T.Group();head.position.y=2.75;root.add(head);
-  if(h.bot){ball(.62,top,0,0,0,head);ball(.5,'#0b0d14',0,0,.18,head).scale.set(1,.75,1);for(const s of[-1,1]){add(new T.TorusGeometry(.1,.03,8,16,Math.PI),acc,s*.2,.02,.69,head,1);ball(.18,acc,s*.62,0,0,head).scale.x=.6}box(.04,.3,.04,top,.3,.68,0,head);ball(.08,acc,.3,.86,0,head,1)}
-  else{ball(.55,h.hood===2?'#07060c':skinC,0,0,0,head);
-    for(const s of[-1,1]){if(h.hood===2)box(.2,.07,.05,acc,s*.2,.02,.54,head,1).rotation.z=s*.35;else{ball(.07,'#2a160e',s*.19,0,.51,head);box(.19,.04,.04,h.hair,s*.19,.14,.52,head)}}
-    if(h.hair){add(new T.SphereGeometry(.59,24,16,0,Math.PI*2,0,1.15),h.hair,0,.04,-.02,head).rotation.x=-.3;for(let i=0;i<9;i++)ball(.19,h.hair,Math.cos(i*.7)*.34,.43+(i%2)*.08,Math.sin(i*.7)*.3-.06,head)}
-    if(h.long)for(const s of[-1,0,1])cap(.22,.8,h.hair,s*.32,-.42,-.36,head);
-    if(h.hood===2)add(new T.SphereGeometry(.68,24,18,Math.PI*.8,Math.PI*1.4),top,0,.04,0,head);
-    if(h.hood===1)add(new T.TorusGeometry(.33,.13,10,24),acc,0,2.15,-.06).rotation.x=1.35;
-    if(h.phones){add(new T.TorusGeometry(.62,.05,8,24,Math.PI),acc,0,0,0,head);for(const s of[-1,1])ball(.19,acc,s*.6,0,0,head).scale.x=.6}
-    if(h.bow){for(const s of[-1,1])ball(.11,acc,.4+s*.1,.38,.34,head).scale.z=.4;box(.6,.7,.28,acc,0,1.65,-.48)}
+const HUE={neo:[220,30],luna:[265,30],byte:[198,28],raze:[355,13,.68,.3],nova:[332,16,.36,.62],zed:[265,32]};
+function toHsv(r,g,b){const v=Math.max(r,g,b),d=v-Math.min(r,g,b);let h=!d?0:v===r?(g-b)/d:v===g?(b-r)/d+2:(r-g)/d+4;return[(h*60+360)%360,v?d/v:0,v/255]}
+function paint(cv,img,id,skin){
+  cv.width=img.width;cv.height=img.height;const x=cv.getContext('2d');x.drawImage(img,0,0);
+  if(!PAL[skin])return;
+  const hex=PAL[skin][0],[th,ts,tv]=toHsv(...[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))),[c,w,ms=.38,mv=.2]=HUE[id],data=x.getImageData(0,0,cv.width,cv.height),p=data.data;
+  for(let i=0;i<p.length;i+=4){
+    const[h,s,v]=toHsv(p[i],p[i+1],p[i+2]),dist=Math.abs((h-c+540)%360-180);
+    if(dist>w||s<ms||v<mv)continue;
+    const S=ts*Math.min(1,s/.75),V=Math.min(1,v*(.35+.8*tv))*255;
+    [5,3,1].forEach((n,j)=>{const k=(n+th/60)%6;p[i+j]=V-V*S*Math.max(0,Math.min(k,4-k,1))});
   }
-  return{root,head,arms};
+  x.putImageData(data,0,0);
 }
-async function hero3d(el,id,skin){
-  el.innerHTML='<div class="mut">جارٍ التحميل…</div>';
-  try{
-    await load3();const T=THREE,r=new T.WebGLRenderer({antialias:true,alpha:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,50);
-    cam.position.set(0,2.1,8);cam.lookAt(0,1.75,0);r.setPixelRatio(Math.min(devicePixelRatio,2));
-    sc.add(new T.HemisphereLight('#ffffff','#443377',.95));const d=new T.DirectionalLight('#ffffff',.6);d.position.set(3,5,4);sc.add(d);
-    const m=buildHero(id,skin);sc.add(m.root);
-    const ring=new T.Mesh(new T.TorusGeometry(.85,.035,8,48),new T.MeshBasicMaterial({color:(PAL[skin]||HEROES[id].c)[2]}));ring.rotation.x=Math.PI/2;sc.add(ring);
-    el.innerHTML='';el.appendChild(r.domElement);
-    let spin=0,px=null,jump=-9,w=0;const cv=r.domElement,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    cv.style.touchAction='pan-y';cv.onpointerdown=e=>{px=e.clientX;jump=performance.now()/1000};cv.onpointerup=cv.onpointerleave=()=>px=null;cv.onpointermove=e=>{if(px!=null){spin+=(e.clientX-px)*.012;px=e.clientX}};
-    (function loop(ms){
-      if(!cv.isConnected){if(ms){r.dispose();r.forceContextLoss();return}}
-      if(el.clientWidth!==w){w=el.clientWidth;const H=el.clientHeight||320;r.setSize(w,H);cam.aspect=w/H;cam.updateProjectionMatrix()}
-      const t=(ms||0)/1000,j=t-jump;
-      m.root.rotation.y=spin+(still?0:Math.sin(t*.6)*.25);
-      m.root.position.y=j<.6?Math.sin(j/.6*Math.PI)*.45:0;
-      if(!still){m.head.rotation.z=Math.sin(t*1.3)*.06;m.head.position.y=2.75+Math.sin(t*2.2)*.025;m.arms[0].rotation.x=Math.sin(t*2.2)*.08;m.arms[1].rotation.z=t%6<2?2.5+Math.sin(t*9)*.25:.18}
-      r.render(sc,cam);requestAnimationFrame(loop);
-    })();
-  }catch(e){el.innerHTML='<div class="mut">تعذّر عرض 3D على هذا الجهاز.</div>'}
+function hero3d(el,id,skin){
+  el.innerHTML='<div class="hstage"><div class="hring"></div><div class="htilt"><div class="hfloat"><canvas role="img"></canvas></div></div></div>';
+  const st=el.firstChild,tilt=st.querySelector('.htilt'),cv=st.querySelector('canvas'),img=new Image();
+  cv.setAttribute('aria-label',HEROES[id].n);
+  st.style.setProperty('--hc',(PAL[skin]||HEROES[id].c)[skin?0:2]);
+  img.onload=()=>paint(cv,img,id,skin);
+  img.onerror=()=>{el.innerHTML='<div class="mut">تعذّر تحميل صورة الشخصية.</div>'};
+  img.src='hero-'+id+'.webp';
+  st.onpointermove=e=>{const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5;tilt.style.transform=`rotateY(${x*40}deg)`};
+  st.onpointerleave=()=>tilt.style.transform='';
+  st.onclick=()=>{cv.classList.remove('hjump');void cv.offsetWidth;cv.classList.add('hjump')};
 }
 async function heroData(){
   if(sb&&user)try{return await rpc('hero_me')}catch(e){}
@@ -61,7 +42,7 @@ async function pageHeroes(){
     const ok=heroOpen(d,h,0)&&heroOpen(d,h,s);
     $('#hl').innerHTML=Object.keys(HEROES).map(k=>`<button class="chip ${k===h?'on':''}" data-h="${k}">${heroOpen(d,k,0)?'':'🔒 '}${HEROES[k].n}</button>`).join('');
     $('#hs').innerHTML=SKINS.map((n,i)=>`<button class="chip ${i===s?'on':''}" data-s="${i}"><i style="background:${(PAL[i]||HEROES[h].c)[0]}"></i>${heroOpen(d,h,i)?'':'🔒 '}${n}</button>`).join('');
-    $('#hi').innerHTML=ok?'اضغط على الشخصية لتقفز، واسحب لتدويرها':heroNeed(d,h,heroOpen(d,h,0)?s:0);
+    $('#hi').innerHTML=ok?'اضغط على الشخصية لتقفز، وحرّك المؤشر لتميل':heroNeed(d,h,heroOpen(d,h,0)?s:0);
     $('#hok').disabled=!ok;hero3d($('#hv'),h,s);
     $$('[data-h]').forEach(b=>b.onclick=()=>{h=b.dataset.h;s=0;draw()});
     $$('[data-s]').forEach(b=>b.onclick=()=>{s=+b.dataset.s;draw()});

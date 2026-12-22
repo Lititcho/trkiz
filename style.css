@@ -535,3 +535,14 @@ footer{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 @media(max-width:820px){.acct .me{padding:4px!important}}
 .hv{height:320px;display:grid;place-items:center;border-radius:16px;background:radial-gradient(circle at 50% 80%,#4b3bb8,#17134a);margin-bottom:10px;overflow:hidden}
 .hv .mut{color:#fff}.hg{flex-wrap:wrap;justify-content:center;margin:10px 0}.hg .chip.on{outline:2px solid #8b4dff}.hg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}
+.hv{height:420px}
+.hstage{position:relative;width:100%;height:100%;perspective:700px;cursor:pointer;touch-action:pan-y}
+.htilt,.hfloat{position:absolute;inset:14px 0 26px;transition:transform .25s}
+.hfloat{inset:0;animation:hfloat 3.2s ease-in-out infinite;transform-origin:bottom}
+.hstage canvas{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 14px var(--hc))}
+.hring{position:absolute;bottom:12px;left:50%;width:200px;height:34px;margin-left:-100px;border-radius:50%;border:3px solid var(--hc);box-shadow:0 0 22px var(--hc),inset 0 0 18px var(--hc);animation:hpulse 2.4s ease-in-out infinite}
+.hstage canvas.hjump{animation:hjump .7s ease}
+@keyframes hfloat{50%{transform:translateY(-9px) scale(1.012)}}
+@keyframes hpulse{50%{opacity:.45;transform:scale(1.08)}}
+@keyframes hjump{20%{transform:scale(1.04,.94)}55%{transform:translateY(-34px) rotate(-3deg)}80%{transform:scale(1.02,.97)}}
+@media(prefers-reduced-motion:reduce){.hfloat,.hring{animation:none}}
