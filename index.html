@@ -22,6 +22,7 @@
     <button data-nav="friends">الأصدقاء</button>
     <button data-nav="ai">🤖 الذكاء الاصطناعي</button>
     <button data-nav="shop">المتجر</button>
+    <button data-nav="heroes">🦸 الشخصيات</button>
     <button data-nav="admin" id="navadm" hidden>🛡️ الإدارة</button>
   </nav>
   <div class="tools"><label class="lngw" title="اللغة"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.500 18.300 12 21c-2.500-2.700-3.800-5.700-3.800-9S9.500 5.700 12 3z"/></svg><select id="lng" class="lng" aria-label="اللغة" data-notr></select></label><div class="acct" id="acct"></div></div>
@@ -77,6 +78,7 @@
   <section id="pg-friends" hidden></section>
   <section id="pg-ai" hidden></section>
   <section id="pg-shop" hidden></section>
+  <section id="pg-heroes" hidden></section>
   <section id="pg-admin" hidden></section>
 
   <footer><button class="lnk" id="fbk" type="button">💬 ملاحظات واقتراحات</button> · powered by <b>lititcho</b> · <a href="mailto:haithamafkir1@gmail.com">haithamafkir1@gmail.com</a> · <a href="https://www.instagram.com/lititcho/" target="_blank" rel="noopener">Instagram</a></footer>
@@ -87,6 +89,7 @@
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="script.js"></script>
+<script src="heroes.js"></script>
 <script>if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
