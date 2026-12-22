@@ -1,6 +1,6 @@
 const KEY='tarkeez.v1',MAXS=4,MAXV=10,STREAK_MIN=600; /* يوم الستريك = 10 دقائق تركيز */
 const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Algiers'}catch(e){return 'Africa/Algiers'}})();
-const NAVS=['study','progress','league','friends','ai','shop','admin'];
+const NAVS=['study','progress','league','friends','ai','shop','heroes','admin'];
 let COIN='<svg class="ci" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cg1" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe29a"/><stop offset=".5" stop-color="#f2a03d"/><stop offset="1" stop-color="#b8661a"/></linearGradient><linearGradient id="cg2" x1="14" y1="10" x2="50" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c9741c"/><stop offset="1" stop-color="#ffd37a"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#cg1)" stroke="#9a5412" stroke-width="1.5"/><circle cx="32" cy="32" r="26.5" fill="none" stroke="#fff3c4" stroke-width="1" stroke-dasharray="1.6 2.6" opacity=".85"/><circle cx="32" cy="32" r="22" fill="url(#cg2)" stroke="#9a5412" stroke-width="1"/><circle cx="32" cy="32" r="16" fill="#0b5a3c"/><circle cx="32" cy="32" r="11" fill="#fffdf8"/><circle cx="32" cy="32" r="6.5" fill="#0b5a3c"/><circle cx="32" cy="32" r="2.6" fill="#f2a03d"/><path d="M14 22a21 21 0 0 1 14-13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>';const COIN0=COIN;
 
 /* شارة التوثيق الزرقاء بنجمة ثمانية (مثل إنستغرام وفيسبوك) */
@@ -373,7 +373,7 @@ function renderNav(){
 }
 function go(n){S.nav=n;saveNow();if(n!=='study'&&frame)cmd(frame,'pauseVideo');renderNav();renderPage()}
 function renderPage(){
-  if(S.nav==='progress')pageProgress();else if(S.nav==='league')pageLeague();else if(S.nav==='friends')pageFriends();else if(S.nav==='shop')pageShop();else if(S.nav==='ai')pageAI();else if(S.nav==='admin')pageAdmin();
+  if(S.nav==='progress')pageProgress();else if(S.nav==='league')pageLeague();else if(S.nav==='friends')pageFriends();else if(S.nav==='shop')pageShop();else if(S.nav==='ai')pageAI();else if(S.nav==='admin')pageAdmin();else if(S.nav==='heroes'&&window.pageHeroes)pageHeroes();
   renderStrip();
 }
 
@@ -813,6 +813,7 @@ async function showProfile(un,isMe){
     ${list.length?`<div class="badges pb">${list.map(b=>`<div class="bd got" title="${esc(b[3])}"><span class="e">${b[1]}</span><b>${esc(b[2])}</b></div>`).join('')}</div>`:'<p class="mut" style="text-align:center">لا توجد شارات بعد.</p>'}
     <button class="btn g wide" id="pc" style="margin-top:14px">إغلاق</button>`;
   $('#pc').onclick=closeModal;
+  heroProfile(card,un);
 }
 
 function toAvatar(file){return new Promise((res,rej)=>{
@@ -1204,6 +1205,7 @@ async function pageAdmin(){
   let st,cb;
   try{[st,cb]=await Promise.all([rpc('admin_stats'),rpc('list_custom_badges')])}catch(e){errCard(el,e);return}
   adBadges=cb||[];
+  setTimeout(()=>heroAdmin(el));
   const f=FLAGS;
   el.innerHTML=`
   <div class="card"><h3>🛡️ لوحة الإدارة</h3>
