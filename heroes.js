@@ -36,14 +36,16 @@ async function heroData(){
   let l={};try{l=JSON.parse(localStorage.getItem('trkiz.hero'))||{}}catch(e){}
   return{hero:l.hero,skin:l.skin,hours:0,rules:null,grants:[]};
 }
-const heroOpen=(d,h,s)=>{if(!d.rules)return['neo','luna','byte'].includes(h)&&s<2;const r=d.rules.find(x=>x.hero===h&&x.skin===s);return!!r&&(r.challenge?d.grants.includes(h+':'+s):d.hours>=r.hours)};
+const heroOpen=(d,h,s)=>{if((d.blocked||[]).includes(h))return false;if(!d.rules)return['neo','luna','byte'].includes(h)&&s<2;const r=d.rules.find(x=>x.hero===h&&x.skin===s);return!!r&&(r.challenge?d.grants.includes(h+':'+s):d.hours>=r.hours)};
 const heroNeed=(d,h,s)=>{const r=d.rules&&d.rules.find(x=>x.hero===h&&x.skin===s);return!r?'سجّل الدخول':r.challenge?'🏆 '+esc(r.challenge):'⏱ '+r.hours+' ساعة تركيز'};
 async function pageHeroes(){
-  const el=$('#pg-heroes'),d=await heroData();let h=HEROES[d.hero]?d.hero:'neo',s=d.skin||0;
+  const el=$('#pg-heroes'),d=await heroData();const avail=Object.keys(HEROES).filter(k=>!(d.blocked||[]).includes(k));
+  if(!avail.length){el.innerHTML='<div class="card mut">لا توجد شخصيات متاحة لك حالياً.</div>';if(prof&&prof.is_admin)heroAdmin(el);return}
+  let h=avail.includes(d.hero)?d.hero:avail[0],s=avail.includes(d.hero)?d.skin||0:0;
   el.innerHTML='<div class="card"><h3>🦸 شخصياتي</h3><div id="hv" class="hv"></div><div class="mut" id="hi" style="text-align:center"></div><div class="row hg" id="hl"></div><h3>السكنات</h3><div class="row hg" id="hs"></div><button class="btn wide" id="hok">استعمال هذه الشخصية</button></div>';
   const draw=()=>{
     const ok=heroOpen(d,h,0)&&heroOpen(d,h,s);
-    $('#hl').innerHTML=Object.keys(HEROES).map(k=>`<button class="chip ${k===h?'on':''}" data-h="${k}">${heroOpen(d,k,0)?'':'🔒 '}${HEROES[k].n}</button>`).join('');
+    $('#hl').innerHTML=avail.map(k=>`<button class="chip ${k===h?'on':''}" data-h="${k}">${heroOpen(d,k,0)?'':'🔒 '}${HEROES[k].n}</button>`).join('');
     $('#hs').innerHTML=SKINS.map((n,i)=>`<button class="chip ${i===s?'on':''}" data-s="${i}"><i style="background:${(PAL[i]||HEROES[h].c)[0]}"></i>${heroOpen(d,h,i)?'':'🔒 '}${n}</button>`).join('');
     $('#hi').innerHTML=ok?'اضغط على الشخصية لتقفز، وحرّك المؤشر لتميل':heroNeed(d,h,heroOpen(d,h,0)?s:0);
     $('#hok').disabled=!ok;hero3d($('#hv'),h,s);
@@ -63,7 +65,9 @@ function heroAdmin(el){
   const c=document.createElement('div');c.className='card';
   c.innerHTML=`<h3>🦸 تحديات الشخصيات</h3><div class="row"><select id="ah">${Object.keys(HEROES).map(k=>`<option value="${k}">${HEROES[k].n}</option>`).join('')}</select><select id="as">${SKINS.map((n,i)=>`<option value="${i}">${i?n:'فتح الشخصية'}</option>`).join('')}</select></div>
   <div class="row"><input id="ahr" type="number" min="0" placeholder="عدد الساعات"><input id="ach" placeholder="أو نص التحدي" style="flex:1"><button class="btn" id="asv">حفظ الشرط</button></div>
-  <div class="row"><input id="aun" placeholder="اسم مستخدم أكمل التحدي" style="flex:1"><button class="btn g" id="agr">منح</button></div>`;
+  <div class="row"><input id="aun" placeholder="اسم مستخدم أكمل التحدي" style="flex:1"><button class="btn g" id="agr">منح</button></div>
+  <h3>منع أو إرجاع الشخصية المختارة</h3><div class="row"><input id="abu" placeholder="اسم المستخدم (فارغ = الجميع)" style="flex:1"><button class="btn" id="abk">منع</button><button class="btn g" id="abr">إرجاع</button></div>`;
+  c.querySelectorAll('#abk,#abr').forEach(b=>b.onclick=async()=>{const name=c.querySelector('#abu').value.trim(),on=b.id==='abk';if(!name&&!confirm((on?'منع':'إرجاع')+' هذه الشخصية للجميع؟'))return;try{await rpc('admin_hero_block',{p_hero:c.querySelector('#ah').value,p_username:name,p_block:on});say('تم')}catch(e){say(errMsg(e))}});
   el.appendChild(c);
   const run=(fn,extra)=>async()=>{try{await rpc(fn,{p_hero:$('#ah').value,p_skin:+$('#as').value,...extra()});say('تم')}catch(e){say(errMsg(e))}};
   $('#asv').onclick=run('hero_set_rule',()=>({p_hours:+$('#ahr').value||0,p_challenge:$('#ach').value.trim()}));
