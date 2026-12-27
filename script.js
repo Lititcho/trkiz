@@ -76,6 +76,8 @@ const ERR={friend_not_in_league:'صديقك لم يدخل الدوري هذا ا
 const errMsg=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return 'تعذّر تنفيذ الطلب، حاول مرة أخرى'};
 
 let user=null,prof=null,P=null;
+function seenDot(t){if(!t)return'';const m=Math.floor((Date.now()-new Date(t))/6e4);return m<2?'<i class="on-dot" title="متصل الآن"></i>':`<small class="mut"> · آخر ظهور ${m<60?m+' د':m<1440?Math.floor(m/60)+' سا':Math.floor(m/1440)+' يوم'}</small>`}
+setInterval(()=>{if(user&&sb&&!document.hidden)sb.rpc('touch_seen').then(()=>{})},60000);
 async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(error)throw error;return data}
 
 /* ---- subjects ---- */
@@ -345,20 +347,22 @@ async function showItem(s){
 const FF_RANKS=[
   {id:0,name:'برونزي',min:0,color:'#cd7f32',bg:'#3a2518',
    svg:'<svg viewBox="0 0 64 64"><path d="M32 6L52 16v18c0 13-9 21-20 25C21 55 12 47 12 34V16L32 6z" fill="#8c5327" stroke="#e09f5a" stroke-width="3"/><path d="M32 14l10 18-10 18-10-18z" fill="#cd7f32"/></svg>'},
-  {id:1,name:'فضي',min:300,color:'#cbd5e1',bg:'#27303f',
+  {id:1,name:'فضي',min:900,color:'#cbd5e1',bg:'#27303f',
    svg:'<svg viewBox="0 0 64 64"><path d="M32 5L54 16v18c0 14-10 22-22 26C20 56 10 48 10 34V16L32 5z" fill="#64748b" stroke="#e2e8f0" stroke-width="3"/><path d="M32 13l12 19-12 19-12-19z" fill="#cbd5e1"/><circle cx="32" cy="32" r="5" fill="#fff"/></svg>'},
-  {id:2,name:'ذهبي',min:900,color:'#fbbf24',bg:'#3d2e10',
+  {id:2,name:'ذهبي',min:3600,color:'#fbbf24',bg:'#3d2e10',
    svg:'<svg viewBox="0 0 64 64"><path d="M32 4L56 16v18c0 15-11 23-24 27C19 57 8 49 8 34V16L32 4z" fill="#b45309" stroke="#fde047" stroke-width="3"/><path d="M32 12l13 20-13 20-13-20z" fill="#f59e0b"/><path d="M24 26l8-6 8 6-8 14z" fill="#fef08a"/></svg>'},
-  {id:3,name:'بلاتينيوم',min:2000,color:'#2dd4bf',bg:'#10383a',
+  {id:3,name:'بلاتينيوم',min:10800,color:'#2dd4bf',bg:'#10383a',
    svg:'<svg viewBox="0 0 64 64"><path d="M32 4L56 15v19c0 15-11 23-24 27C19 57 8 49 8 34V15L32 4z" fill="#0f766e" stroke="#5eead4" stroke-width="3"/><polygon points="32,11 46,32 32,53 18,32" fill="#14b8a6" stroke="#ccfbf1" stroke-width="2"/><circle cx="32" cy="32" r="6" fill="#fff"/></svg>'},
-  {id:4,name:'دايموند',min:4000,color:'#38bdf8',bg:'#112b4a',
+  {id:4,name:'دايموند',min:27000,color:'#38bdf8',bg:'#112b4a',
    svg:'<svg viewBox="0 0 64 64"><path d="M32 3L57 15v19c0 16-11 24-25 28C18 58 7 50 7 34V15L32 3z" fill="#1d4ed8" stroke="#7dd3fc" stroke-width="3"/><polygon points="32,10 48,26 32,54 16,26" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/><polygon points="32,10 40,26 32,54 24,26" fill="#bae6fd"/></svg>'},
-  {id:5,name:'هيرويك',min:7500,color:'#f43f5e',bg:'#451220',
+  {id:5,name:'هيرويك',min:60000,color:'#f43f5e',bg:'#451220',
    svg:'<svg viewBox="0 0 64 64"><path d="M32 2L58 14v20c0 16-11 25-26 29C17 59 6 50 6 34V14L32 2z" fill="#9f1239" stroke="#fda4af" stroke-width="3"/><path d="M32 10l15 16-6 24H23l-6-24z" fill="#f43f5e" stroke="#ffe4e6" stroke-width="2"/><polygon points="32,18 39,30 32,44 25,30" fill="#ffd700"/></svg>'},
-  {id:6,name:'ماستر',min:12000,color:'#c084fc',bg:'#2e1447',
-   svg:'<svg viewBox="0 0 64 64"><path d="M32 2L58 14v20c0 16-11 25-26 29C17 59 6 50 6 34V14L32 2z" fill="#581c87" stroke="#f5d0fe" stroke-width="3"/><path d="M18 22l7 8 7-12 7 12 7-8-3 24H21z" fill="#fbbf24" stroke="#fff" stroke-width="1.5"/><circle cx="32" cy="37" r="4" fill="#ef4444"/></svg>'}
+  {id:6,name:'ماستر',min:120000,color:'#c084fc',bg:'#2e1447',
+   svg:'<svg viewBox="0 0 64 64"><path d="M32 2L58 14v20c0 16-11 25-26 29C17 59 6 50 6 34V14L32 2z" fill="#581c87" stroke="#f5d0fe" stroke-width="3"/><path d="M18 22l7 8 7-12 7 12 7-8-3 24H21z" fill="#fbbf24" stroke="#fff" stroke-width="1.5"/><circle cx="32" cy="37" r="4" fill="#ef4444"/></svg>'},
+  {id:7,name:'غراند ماستر',min:300000,color:'#ffd166',bg:'#3b0d0d',
+   svg:'<svg viewBox="0 0 64 64"><path d="M32 2l9 16 19-6-6 34-22 16L10 46 4 12l19 6z" fill="#ffd166" stroke="#b91c1c" stroke-width="3"/></svg>'}
 ];
-const TIERS=FF_RANKS.map(r=>[r.id===0?'🥉':r.id===1?'🥈':r.id===2?'🥇':r.id===3?'💠':r.id===4?'💎':r.id===5?'🔥':'👑',r.name]);
+const TIERS=FF_RANKS.map(r=>[r.id===0?'🥉':r.id===1?'🥈':r.id===2?'🥇':r.id===3?'💠':r.id===4?'💎':r.id===7?'🏆':r.id===5?'🔥':'👑',r.name]);
 const WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const loadingCard='<div class="card empty mut">جارٍ التحميل…</div>';
 function errCard(el,e){el.innerHTML=`<div class="card empty"><p>${errMsg(e)}</p><button class="btn g" id="rt">إعادة المحاولة</button></div>`;$('#rt').onclick=renderPage}
@@ -622,7 +626,6 @@ function getFFRank(xp){
   const rp=xp*10;
   let idx=0;
   for(let i=FF_RANKS.length-1;i>=0;i--)if(rp>=FF_RANKS[i].min){idx=i;break}
-  if(prof&&typeof prof.tier==='number'&&prof.tier>idx&&prof.tier<FF_RANKS.length)idx=prof.tier;
   const curR=FF_RANKS[idx],nxtR=FF_RANKS[idx+1]||null;
   const pct=nxtR?Math.min(100,Math.max(0,Math.round((rp-curR.min)/(nxtR.min-curR.min)*100))):100;
   return{rp,idx,curR,nxtR,pct};
@@ -704,7 +707,7 @@ async function pageLeague(){
     <div class="ff-rank-head">
       <div class="ff-emblem" style="width:68px;height:68px">${rk.svg}</div>
       <div>
-        <div class="ff-title">دوري ${esc(rk.name)}</div>
+        <div class="ff-title">الدوري الأسبوعي المشترك</div>
         <div style="color:#cbd5e1;font-size:13px">ينتهي الأسبوع بعد ${left} ${left<11?'أيام':'يوماً'} · ${n} ${n<11?'متنافسين':'متنافساً'}</div>
       </div>
     </div>
@@ -712,10 +715,9 @@ async function pageLeague(){
   <div class="card">
     <div class="row" style="margin-bottom:10px"><button class="btn" id="lg-pull" type="button">👥 اسحب أصدقاءك لدوريك</button></div>
     <div class="lbs">${r.members.map((m,i)=>{
-      const z=n>=10&&i<5?'up':(n>=10&&i>=n-5?'down':(n<10&&i<5&&n>1?'up':''));
-      return`<div class="lb ${m.me?'me':''} ${z}"><span class="rk">${i+1}</span>${avHtml(m)}<span class="nm"${pfAttr(m)}>${nameHtml(m)}${m.me?' <span class="mut">(أنت)</span>':''}</span><span class="zi">${z==='up'?'▲':z==='down'?'▼':''}</span><span class="mn">${m.minutes*10} RP (${hm(m.minutes*60)})</span></div>`}).join('')}</div>
-    <div class="legend mut"><span>أول 5 يصعدون الأسبوع القادم</span><span class="dn">آخر 5 ينزلون (إن كان العدد 10 فأكثر)</span></div>
-    <p class="mut">من ذاكر أقل من 10 دقائق في الأسبوع ينزل مستوى. الترتيب بدقائق التركيز الفعلية من المؤقت.</p>
+      const z=i<5&&n>=5?'up':'';
+      return`<div class="lb ${m.me?'me':''} ${z}"><span class="rk">${i+1}</span><span class="avw">${avHtml(m)}${seenDot(m.seen).startsWith('<i')?seenDot(m.seen):''}</span><span class="nm"${pfAttr(m)}>${nameHtml(m)}${m.me?' <span class="mut">(أنت)</span>':''}${seenDot(m.seen).startsWith('<small')?seenDot(m.seen):''}</span><span class="zi">${z==='up'?'▲':z==='down'?'▼':''}</span><span class="mn">${m.minutes*10} RP (${hm(m.minutes*60)})</span></div>`}).join('')}</div>
+    <p class="mut">دوري واحد للجميع. في آخر الأسبوع: الأول يربح 100 عملة، ومن الثاني للخامس 40 (ابتداءً من 10 دقائق و5 متنافسين).</p>
   </div>`;bindProfiles(el);
   const pb=$('#lg-pull');if(pb)pb.onclick=openLeagueFriends;
 }
@@ -1248,14 +1250,18 @@ async function pageAdmin(){
     }catch(x){m.className='msg';m.textContent=errMsg(x)}
   };
 }
+let adPage=0,adQ='';
 async function adminSearch(q){
+if((q||'')!==adQ){adQ=q||'';adPage=0}
   const box=$('#au');if(!box)return;box.innerHTML='<div class="mut">جارٍ البحث…</div>';
   try{adUsers=await rpc('admin_find_users',{p_q:q||''})}catch(e){box.innerHTML=`<div class="msg">${errMsg(e)}</div>`;return}
   if(!adUsers.length){box.innerHTML='<div class="mut">لا نتائج.</div>';return}
-  box.innerHTML=adUsers.map((u,i)=>`<div class="adu"><div class="row">${avHtml(u)}<div class="meta"><div><b>${esc(u.display_name||u.username)}</b>${vBadge(u)} <span class="mut" dir="ltr">@${esc(u.username)}</span>${u.is_admin?' <span class="tg">مشرف</span>':''}${u.banned?' <span class="tg red">محظور</span>':''}</div><div class="mut" dir="ltr" style="text-align:start">${esc(u.email||'')}</div></div></div>
+  const pages=Math.ceil(adUsers.length/5);adPage=Math.min(adPage,pages-1);const off=adPage*5;
+box.innerHTML=adUsers.slice(off,off+5).map((u,j)=>{const i=off+j;return `<div class="adu"><div class="row">${avHtml(u)}<div class="meta"><div><b>${esc(u.display_name||u.username)}</b>${vBadge(u)} <span class="mut" dir="ltr">@${esc(u.username)}</span>${u.is_admin?' <span class="tg">مشرف</span>':''}${u.banned?' <span class="tg red">محظور</span>':''}</div><div class="mut" dir="ltr" style="text-align:start">${esc(u.email||'')}</div></div></div>
     <div class="mut" style="margin:6px 0">${COIN} ${u.coins} · ${TIERS[u.tier]?TIERS[u.tier][0]+' '+TIERS[u.tier][1]:'—'} · ⏱ ${u.minutes} د${u.bonus?` · مكافأة الدوري ${u.bonus>0?'+':''}${u.bonus}`:''}</div>
-    <div class="row"><button class="btn g s" data-a="coins" data-i="${i}">العملات</button><button class="btn g s" data-a="badges" data-i="${i}">الشارات</button><button class="btn g s" data-a="bonus" data-i="${i}">نقاط الدوري</button><button class="btn g s" data-a="tier" data-i="${i}">المستوى</button><button class="btn g s" data-a="verify" data-i="${i}">${u.verified?'إلغاء التوثيق':'توثيق الحساب'}</button><button class="btn g s" data-a="edit" data-i="${i}">تعديل</button><button class="btn g s" data-a="ban" data-i="${i}">${u.banned?'رفع الحظر':'حظر'}</button></div></div>`).join('');
-  $$('[data-a]',box).forEach(b=>b.onclick=()=>adminAct(b.dataset.a,adUsers[+b.dataset.i]));
+    <div class="row"><button class="btn g s" data-a="coins" data-i="${i}">العملات</button><button class="btn g s" data-a="badges" data-i="${i}">الشارات</button><button class="btn g s" data-a="bonus" data-i="${i}">نقاط الدوري</button><button class="btn g s" data-a="tier" data-i="${i}">المستوى</button><button class="btn g s" data-a="verify" data-i="${i}">${u.verified?'إلغاء التوثيق':'توثيق الحساب'}</button><button class="btn g s" data-a="edit" data-i="${i}">تعديل</button><button class="btn g s" data-a="ban" data-i="${i}">${u.banned?'رفع الحظر':'حظر'}</button></div></div>`}).join('')+(pages>1?`<div class="row"><button class="btn g s" id="adPrev" ${adPage?'':'disabled'}>السابق</button><span class="mut">${adPage+1} / ${pages}</span><button class="btn g s" id="adNext" ${adPage<pages-1?'':'disabled'}>التالي</button></div>`:'');
+if(pages>1){$('#adPrev').onclick=()=>{adPage--;adminSearch(adQ)};$('#adNext').onclick=()=>{adPage++;adminSearch(adQ)}}
+$$('[data-a]',box).forEach(b=>b.onclick=()=>adminAct(b.dataset.a,adUsers[+b.dataset.i]));
 }
 const act2=async f=>{try{await f()}catch(e){say(errMsg(e))}};
 function adminAct(a,u){
