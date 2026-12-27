@@ -554,3 +554,11 @@ footer{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .modal .hring{width:120px;height:22px;margin-left:-60px;bottom:8px}
 
 .avw{position:relative;display:inline-flex}.on-dot{position:absolute;bottom:0;inset-inline-end:0;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid #0f172a}
+.fx-fab{position:fixed;left:18px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:40;width:52px;height:52px;border-radius:50%;border:1px solid #ffffff33;background:#3a1830;font-size:22px;cursor:pointer;transition:transform .15s}
+.fx-fab:hover{transform:scale(1.08)}.btn:active{transform:scale(.96)}
+.fx-scroll{max-height:60vh;overflow:auto;margin:10px 0}
+.fx-per{margin:8px 0}.fx-row{display:flex;gap:6px;margin:6px 0}.fx-row input{min-width:0;flex:1}.fx-row input[data-f=t]{flex:0 0 105px}
+.fx-t{border-collapse:collapse;width:100%;font-size:13px}.fx-t th,.fx-t td{border:1px solid #ffffff22;padding:5px;text-align:center;white-space:nowrap}
+#ov details summary{cursor:pointer;padding:8px 0;font-weight:700}
+.mfb:not([hidden]){animation:fxpop .7s ease 3}@keyframes fxpop{50%{transform:scale(1.35)}}
+@media (prefers-reduced-motion:reduce){.mfb,.fx-fab{animation:none!important;transition:none}}

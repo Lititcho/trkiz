@@ -1019,7 +1019,7 @@ function ambStart(id){
     if(id==='sd_rain'){const hp=c.createBiquadFilter(),lp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;lp.type='lowpass';lp.frequency.value=9000;src.connect(hp);hp.connect(lp);lp.connect(g);g.gain.value=.07}
     else if(id==='sd_ocean'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;src.connect(lp);lp.connect(g);g.gain.value=.1;lfo=c.createOscillator();lfo.frequency.value=.09;const lg=c.createGain();lg.gain.value=.08;lfo.connect(lg);lg.connect(g.gain)}
     else{const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.7;src.connect(bp);bp.connect(g);g.gain.value=.12;lfo=c.createOscillator();lfo.frequency.value=.15;const lg=c.createGain();lg.gain.value=250;lfo.connect(lg);lg.connect(bp.frequency)}
-    g.connect(c.destination);src.start();if(lfo)lfo.start();
+    g.connect(window.ambOut?ambOut(c):c.destination);src.start();if(lfo)lfo.start();
     Object.assign(AMB,{on:true,id,src,lfo});
   }catch(e){}
 }
