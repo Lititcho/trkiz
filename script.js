@@ -77,7 +77,8 @@ const errMsg=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))
 
 let user=null,prof=null,P=null;
 function seenDot(t){if(!t)return'';const m=Math.floor((Date.now()-new Date(t))/6e4);return m<2?'<i class="on-dot" title="متصل الآن"></i>':`<small class="mut"> · آخر ظهور ${m<60?m+' د':m<1440?Math.floor(m/60)+' سا':Math.floor(m/1440)+' يوم'}</small>`}
-setInterval(()=>{if(user&&sb&&!document.hidden)sb.rpc('touch_seen').then(()=>{})},60000);
+const ping=async()=>{if(user&&sb&&!document.hidden)try{await sb.rpc('touch_seen')}catch(e){}};
+setInterval(ping,60000);document.addEventListener('visibilitychange',ping);
 async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(error)throw error;return data}
 
 /* ---- subjects ---- */
@@ -700,7 +701,7 @@ function renderStrip(){
 async function pageLeague(){
   const el=$('#pg-league');if(gate(el,'الدوري الأسبوعي'))return;
   el.innerHTML=loadingCard;
-  let r;try{r=(await Promise.all([rpc('join_league'),loadVerified()]))[0]}catch(e){errCard(el,e);return}
+  let r;try{await ping();r=(await Promise.all([rpc('join_league'),loadVerified()]))[0]}catch(e){errCard(el,e);return}
   if(S.nav!=='league')return;
   const n=r.members.length,rk=FF_RANKS[r.tier]||FF_RANKS[0],left=Math.max(0,Math.ceil((new Date(r.week_end+'T23:59:59Z')-Date.now())/864e5));
   el.innerHTML=`<div class="card ff-rank-card" style="padding:18px 22px">
