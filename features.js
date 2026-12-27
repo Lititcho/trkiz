@@ -57,4 +57,20 @@ const b=document.createElement('button');b.className='fx-fab';b.textContent='�
 b.onclick=()=>openModal('<b>🧰 أدواتي</b><button class="btn wide" id="f1">📅 المخطط الأسبوعي</button><button class="btn wide" id="f2">📊 إحصائيات الشهر</button><button class="btn wide" id="f3">🔊 صوت الخلفية</button><button class="btn wide" id="f4">❓ How to Use Tarkiz</button><button class="btn g wide" id="fx-x">إغلاق</button>',()=>{$('#f1').onclick=planner;$('#f2').onclick=stats;$('#f3').onclick=sound;$('#f4').onclick=()=>tour();$('#fx-x').onclick=closeModal});
 document.body.appendChild(b);
 addEventListener('pagehide',save);
+
+/* no header flash while the session loads */
+const tools=document.querySelector('.tools');
+if(sb&&tools){tools.classList.add('fx-wait');const show=()=>tools.classList.remove('fx-wait');sb.auth.getSession().then(()=>setTimeout(show,250),show);setTimeout(show,3000)}
+
+/* badges and coins: award and celebrate */
+function party(text){const d=document.createElement('div');d.className='fx-party';d.setAttribute('role','status');d.textContent=text;
+  for(let i=0;i<18;i++){const p=document.createElement('i');p.style.cssText=`--x:${Math.random()*240-120}px;--y:${-30-Math.random()*110}px;background:hsl(${i*47},80%,65%)`;d.appendChild(p)}
+  document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+let coins=null,who=null;
+setInterval(()=>{if(!user||!prof||!P||document.hidden)return;
+  if(who!==user.id){who=user.id;coins=null}
+  if(coins!==null&&prof.coins>coins)party('+'+(prof.coins-coins)+' 💎');coins=prof.coins;
+  const k='trkiz.badges.'+user.id,now=earned(),old=ls(k);
+  if(old!==null){const had=old.split(','),fresh=allBadges().filter(b=>now.includes(b[0])&&!had.includes(b[0]));if(fresh.length)party('🏅 '+fresh.map(b=>b[1]+' '+b[2]).join(' · '))}
+  ls(k,[...new Set([...(old||'').split(','),...now])].join(','));syncBadges()},5000);
 })();

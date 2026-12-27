@@ -16,16 +16,19 @@ function paint(cv,img,id,skin){
   }
   x.putImageData(data,0,0);
 }
+const HC={};
+function heroImage(id,skin){const k=id+':'+skin;return HC[k]||(HC[k]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');paint(c,i,id,skin);ok(c)};i.onerror=()=>{delete HC[k];no()};i.src='hero-'+id+'.webp'}))}
 function hero3d(el,id,skin){
   el.innerHTML='<div class="hstage"><div class="hring"></div><div class="htilt"><div class="hfloat"><canvas role="img"></canvas></div></div></div>';
-  const st=el.firstChild,tilt=st.querySelector('.htilt'),cv=st.querySelector('canvas'),img=new Image();
+  const st=el.firstChild,tilt=st.querySelector('.htilt'),cv=st.querySelector('canvas');
   cv.setAttribute('aria-label',HEROES[id].n);
   st.style.setProperty('--hc',(PAL[skin]||HEROES[id].c)[skin?0:2]);
-  img.onload=()=>paint(cv,img,id,skin);
-  img.onerror=()=>{el.innerHTML='<div class="mut">تعذّر تحميل صورة الشخصية.</div>'};
-  img.src='hero-'+id+'.webp';
-  st.onpointermove=e=>{const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5;tilt.style.transform=`rotateY(${x*40}deg)`};
-  st.onpointerleave=()=>tilt.style.transform='';
+  cv.style.opacity=0;
+  heroImage(id,skin).then(c=>{if(!cv.isConnected)return;cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);cv.style.opacity=1}).catch(()=>{if(st.isConnected)el.innerHTML='<div class="mut">تعذّر تحميل صورة الشخصية.</div>'});
+  let raf=0;
+  st.onpointermove=e=>{const x=e.clientX;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const r=st.getBoundingClientRect();tilt.style.transform=`rotateY(${((x-r.left)/r.width-.5)*16}deg)`})};
+  st.onpointerleave=st.onpointerup=st.onpointercancel=()=>{cancelAnimationFrame(raf);tilt.style.transform=''};
+  cv.onanimationend=()=>cv.classList.remove('hjump');
   st.onclick=()=>{cv.classList.remove('hjump');void cv.offsetWidth;cv.classList.add('hjump')};
 }
 async function heroData(){
@@ -52,6 +55,7 @@ async function pageHeroes(){
 }
 async function heroProfile(card,un){
   let p=null;try{p=await rpc('hero_public',{p_username:un})}catch(e){}
+  if(sb&&user)rpc('seen_of',{p_username:un}).then(t=>{if(!t||!card.isConnected)return;const d=document.createElement('div');d.style.textAlign='center';const m=(Date.now()-new Date(t))/6e4;d.innerHTML=m<2?'🟢 متصل الآن':seenDot(t);card.prepend(d)}).catch(()=>{});
   if(!p||!HEROES[p.hero]||!card.isConnected)return;
   const v=document.createElement('div');v.className='hv';card.prepend(v);hero3d(v,p.hero,p.skin);
 }
