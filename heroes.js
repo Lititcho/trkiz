@@ -55,7 +55,7 @@ async function pageHeroes(){
 }
 async function heroProfile(card,un){
   let p=null;try{p=await rpc('hero_public',{p_username:un})}catch(e){}
-  if(sb&&user)rpc('seen_of',{p_username:un}).then(t=>{if(!t||!card.isConnected)return;const d=document.createElement('div');d.style.textAlign='center';const m=(Date.now()-new Date(t))/6e4;d.innerHTML=m<2?'🟢 متصل الآن':seenDot(t);card.prepend(d)}).catch(()=>{});
+  if(sb&&user)rpc('seen_of',{p_username:un}).then(t=>{if(!card.isConnected)return;const d=document.createElement('div');d.style.textAlign='center';d.dataset.pres=un;d.dataset.t=t||'';d.dataset.k='full';card.prepend(d)}).catch(()=>{});
   if(!p||!HEROES[p.hero]||!card.isConnected)return;
   const v=document.createElement('div');v.className='hv';card.prepend(v);hero3d(v,p.hero,p.skin);
 }

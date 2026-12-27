@@ -58,6 +58,18 @@ b.onclick=()=>openModal('<b>🧰 أدواتي</b><button class="btn wide" id="f1
 document.body.appendChild(b);
 addEventListener('pagehide',save);
 
+/* live presence: updates without refresh */
+const online=new Set(),gone={};let ch=null,me='';
+function paintPres(){document.querySelectorAll('[data-pres]').forEach(e=>{const u=e.dataset.pres.toLowerCase(),k=e.dataset.k,t=gone[u]||e.dataset.t,old=t?seenDot(t):'';
+  const h=online.has(u)?(k==='dot'?'<i class="on-dot" title="متصل الآن"></i>':k==='full'?'🟢 متصل الآن':''):(k!=='dot'&&old.startsWith('<small')?old:'');
+  if(e._h!==h){e._h=h;e.innerHTML=h}})}
+function presence(){const name=user&&prof&&prof.username?prof.username.toLowerCase():'';
+  if(name===me||!sb)return;me=name;if(ch){sb.removeChannel(ch);ch=null}online.clear();if(!name)return;
+  const c=ch=sb.channel('tarkiz-online',{config:{presence:{key:name}}});
+  c.on('presence',{event:'sync'},()=>{const now=Object.keys(c.presenceState());online.forEach(u=>{if(!now.includes(u))gone[u]=new Date().toISOString()});online.clear();now.forEach(u=>{online.add(u);delete gone[u]});paintPres()})
+   .subscribe(s=>{if(s==='SUBSCRIBED')c.track({at:Date.now()})})}
+setInterval(()=>{presence();paintPres()},1000);
+
 /* no header flash while the session loads */
 const tools=document.querySelector('.tools');
 if(sb&&tools){tools.classList.add('fx-wait');const show=()=>tools.classList.remove('fx-wait');sb.auth.getSession().then(()=>setTimeout(show,250),show);setTimeout(show,3000)}

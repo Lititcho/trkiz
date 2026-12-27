@@ -717,7 +717,7 @@ async function pageLeague(){
     <div class="row" style="margin-bottom:10px"><button class="btn" id="lg-pull" type="button">👥 اسحب أصدقاءك لدوريك</button></div>
     <div class="lbs">${r.members.map((m,i)=>{
       const z=i<5&&n>=5?'up':'';
-      return`<div class="lb ${m.me?'me':''} ${z}"><span class="rk">${i+1}</span><span class="avw">${avHtml(m)}${seenDot(m.seen).startsWith('<i')?seenDot(m.seen):''}</span><span class="nm"${pfAttr(m)}>${nameHtml(m)}${m.me?' <span class="mut">(أنت)</span>':''}${seenDot(m.seen).startsWith('<small')?seenDot(m.seen):''}</span><span class="zi">${z==='up'?'▲':z==='down'?'▼':''}</span><span class="mn">${m.minutes*10} RP (${hm(m.minutes*60)})</span></div>`}).join('')}</div>
+      return`<div class="lb ${m.me?'me':''} ${z}"><span class="rk">${i+1}</span><span class="avw">${avHtml(m)}<span data-pres="${esc(m.user)}" data-t="${m.seen||''}" data-k="dot"></span></span><span class="nm"${pfAttr(m)}>${nameHtml(m)}${m.me?' <span class="mut">(أنت)</span>':''}<span data-pres="${esc(m.user)}" data-t="${m.seen||''}" data-k="txt"></span></span><span class="zi">${z==='up'?'▲':z==='down'?'▼':''}</span><span class="mn">${m.minutes*10} RP (${hm(m.minutes*60)})</span></div>`}).join('')}</div>
     <p class="mut">دوري واحد للجميع. في آخر الأسبوع: الأول يربح 100 عملة، ومن الثاني للخامس 40 (ابتداءً من 10 دقائق و5 متنافسين).</p>
   </div>`;bindProfiles(el);
   const pb=$('#lg-pull');if(pb)pb.onclick=openLeagueFriends;
