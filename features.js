@@ -61,7 +61,8 @@ addEventListener('pagehide',save);
 /* live presence: updates without refresh */
 const online=new Set(),gone={};let ch=null,me='';
 function paintPres(){document.querySelectorAll('[data-pres]').forEach(e=>{const u=e.dataset.pres.toLowerCase(),k=e.dataset.k,t=gone[u]||e.dataset.t,old=t?seenDot(t):'';
-  const h=online.has(u)?(k==='dot'?'<i class="on-dot" title="متصل الآن"></i>':k==='full'?'🟢 متصل الآن':''):(k!=='dot'&&old.startsWith('<small')?old:'');
+  const on=online.has(u)||(!!t&&Date.now()-new Date(t)<12e4);
+  const h=on?(k==='dot'?'<i class="on-dot" title="متصل الآن"></i>':k==='full'?'🟢 متصل الآن':''):(k!=='dot'&&old.startsWith('<small')?old:'');
   if(e._h!==h){e._h=h;e.innerHTML=h}})}
 function presence(){const name=user&&prof&&prof.username?prof.username.toLowerCase():'';
   if(name===me||!sb)return;me=name;if(ch){sb.removeChannel(ch);ch=null}online.clear();if(!name)return;
@@ -69,6 +70,8 @@ function presence(){const name=user&&prof&&prof.username?prof.username.toLowerCa
   c.on('presence',{event:'sync'},()=>{const now=Object.keys(c.presenceState());online.forEach(u=>{if(!now.includes(u))gone[u]=new Date().toISOString()});online.clear();now.forEach(u=>{online.add(u);delete gone[u]});paintPres()})
    .subscribe(s=>{if(s==='SUBSCRIBED')c.track({at:Date.now()})})}
 setInterval(()=>{presence();paintPres()},1000);
+setInterval(()=>{if(!user||!sb||document.hidden)return;
+  new Set([...document.querySelectorAll('[data-pres]')].map(e=>e.dataset.pres)).forEach(async u=>{try{const t=await rpc('seen_of',{p_username:u});if(t)document.querySelectorAll('[data-pres]').forEach(e=>{if(e.dataset.pres===u)e.dataset.t=t})}catch(e){}})},20000);
 
 /* no header flash while the session loads */
 const tools=document.querySelector('.tools');
