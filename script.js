@@ -478,9 +478,9 @@ function authModal(m){
     <button class="btn wide" id="ae">${mode==='in'?'دخول':'إنشاء الحساب'}</button>
     <div class="row" style="justify-content:space-between;margin-top:8px"><button class="lnk" id="sw">${mode==='in'?'ليس لدي حساب':'لدي حساب بالفعل'}</button>${mode==='in'?'<button class="lnk" id="fp">نسيت كلمة السر؟</button>':''}</div>`,()=>{
     const msg=(t,ok)=>{const m=$('#am');m.textContent=t;m.className='msg'+(ok?' ok':'')};
-    const back=location.origin+location.pathname;
+    const back=location.origin+location.pathname.replace(/index\.html$/,'');
     $('#sw').onclick=()=>{mode=mode==='in'?'up':'in';draw()};
-    $('#gg').onclick=async()=>{$('#gg').classList.add('busy');const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}});if(error){$('#gg').classList.remove('busy');msg('تعذّر الاتصال بـ Google')}};
+    $('#gg').onclick=async()=>{if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent)){msg('جوجل لا يسمح بالدخول من داخل هذا التطبيق. افتح الموقع في Chrome أو Safari');return}$('#gg').classList.add('busy');const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}});if(error){$('#gg').classList.remove('busy');msg('تعذّر الاتصال بـ Google')}};
     if($('#fp'))$('#fp').onclick=async()=>{const e=$('#em').value.trim();if(!e){msg('اكتب بريدك أولاً');return}
       const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:back});msg(error?'تعذّر إرسال الرابط':'أرسلنا رابط إعادة التعيين إلى بريدك',!error)};
     $('#ae').onclick=async()=>{

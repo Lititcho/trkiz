@@ -665,3 +665,6 @@ body.fm #phead{display:none}
 @media(max-width:480px){#pg-progress:not([hidden]){grid-template-columns:1fr}.podium{gap:4px}}
 
 .rx{display:flex;gap:2px;flex-wrap:wrap}.rx button{border:0;background:none;cursor:pointer;opacity:.5}.rx .on{opacity:1}
+
+.top .tools .auth-btn{display:inline-flex!important;flex:none;white-space:nowrap}
+@media(max-width:480px){.top .logo .tag{display:none}.top .auth-btn{padding:7px 10px;font-size:13px}.top .auth-btn svg{display:none}}

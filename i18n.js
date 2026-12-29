@@ -7,6 +7,7 @@
 'use strict';
 const LANGS={ar:{name:'العربية',dir:'rtl'},en:{name:'English',dir:'ltr'},fr:{name:'Français',dir:'ltr'},he:{name:'עברית',dir:'rtl'}};
 const ROWS=[
+["جوجل لا يسمح بالدخول من داخل هذا التطبيق. افتح الموقع في Chrome أو Safari","Google blocks sign-in inside this app. Open the site in Chrome or Safari","Google bloque la connexion dans cette application. Ouvrez le site dans Chrome ou Safari","גוגל חוסמת התחברות מתוך האפליקציה הזו. פתחו את האתר ב-Chrome או Safari"],
 ["رسالة لكل المستخدمين", "Message all users", "Message à tous", "הודעה לכולם"],
 ["رسالة من الإدارة", "Message from admin", "Message de l’admin", "הודעה מההנהלה"],
 ["مجموع ساعات الدراسة", "Total study hours", "Total d’heures d’étude", "סך שעות לימוד"],
