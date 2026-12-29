@@ -663,3 +663,5 @@ body.fm #phead{display:none}
 #pg-progress:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:start}
 #pg-progress>*{margin:0;min-width:0}#pg-progress>:first-child{grid-column:1/-1}
 @media(max-width:480px){#pg-progress:not([hidden]){grid-template-columns:1fr}.podium{gap:4px}}
+
+.rx{display:flex;gap:2px;flex-wrap:wrap}.rx button{border:0;background:none;cursor:pointer;opacity:.5}.rx .on{opacity:1}

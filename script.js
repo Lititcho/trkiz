@@ -1415,7 +1415,7 @@ const AIS=[
   {id:'gemini',name:'Gemini',by:'Google',url:'https://gemini.google.com/app',q:null,
    svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gmg" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#4285f4"/><stop offset=".55" stop-color="#9b72cb"/><stop offset="1" stop-color="#d96570"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="#eef3ff"/><path d="M24 6c1.5 10.5 7.5 16.5 18 18-10.5 1.5-16.5 7.5-18 18-1.5-10.500-7.500-16.500-18-18C16.500 22.500 22.500 16.500 24 6Z" fill="url(#gmg)"/></svg>'},
   {id:'chatgpt',name:'ChatGPT',by:'OpenAI',url:'https://chatgpt.com/',q:'https://chatgpt.com/?q=',
-   svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#10a37f"/><path d="M24 9.5l12.6 7.250v14.500L24 38.500 11.400 31.250v-14.500Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 24V9.500M24 24l12.600 7.250M24 24 11.400 31.250" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'}
+   svg:'<img src="https://chatgpt.com/favicon.ico" alt="ChatGPT" width="48" height="48">'}
 ];
 let aiPick='';try{aiPick=localStorage.getItem('trkiz.ai')||''}catch(e){}
 function pageAI(){

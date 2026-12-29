@@ -1,0 +1,17 @@
+(()=>{
+let ac;const beep=f=>{try{ac=ac||new AudioContext();ac.resume();f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.frequency.value=h;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.16)})}catch(e){}};
+const got=()=>beep([660,990,1320]),sent=()=>beep([520,780]);
+document.addEventListener('click',e=>{if(e.target.closest('#mcs,#csd'))sent()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#mci,#cin')&&e.target.value.trim())sent()},true);
+const EM=['👍','❤️','😂','😮','😢','🔥'],key=()=>{const c=M.chat;return c.kind==='dm'?'dm:'+[prof.username,c.ref].sort().join(':'):c.kind+':'+c.ref};
+async function paint(){const box=$('#mcm');if(!box||!M.chat||!user)return;try{const k=key(),r=await rpc('react_list',{p_key:k});$$('.cm[data-mid]',box).forEach(m=>{let d=m.querySelector('.rx');if(!d){d=document.createElement('div');d.className='rx';d.setAttribute('data-notr','');m.querySelector('.cb').appendChild(d)}const h=EM.map(x=>{const n=r.filter(a=>a.msg_id==m.dataset.mid&&a.emoji===x).length;return`<button data-rx="${x}" class="${n?'on':''}">${x}${n||''}</button>`}).join('');if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h}})}catch(e){}}
+setInterval(paint,3000);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-rx]');if(!b)return;try{await rpc('react_toggle',{p_key:key(),p_msg:+b.closest('.cm').dataset.mid,p_emoji:b.dataset.rx});paint()}catch(x){say(errMsg(x))}});
+let box,ready=0;new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches('.mtoast'))got();if(n.matches('.cm:not(.me)')){if(n.parentNode!==box){box=n.parentNode;ready=Date.now()+1000}else if(Date.now()>ready)got()}
+const c=n.matches('.pf')?n:n.querySelector('.pf');if(c)hours(c)}))).observe(document.body,{childList:true,subtree:true});
+async function hours(c){const u=c.querySelector('[dir=ltr]');if(!u)return;try{const s=await rpc('total_study_seconds',{p_username:u.textContent.slice(1)});if(s!=null)c.insertAdjacentHTML('beforeend',`<div class="mut">⏱️ ${tt('مجموع ساعات الدراسة')}: ${(s/3600).toFixed(1)}</div>`)}catch(e){}}
+let seen=0;try{seen=+localStorage.getItem('trkiz.adm')||0}catch(e){}
+async function inbox(){if(!user||!sb)return;const{data}=await sb.from('admin_messages').select('id,body').gt('id',seen).order('id').limit(1);if(data&&data[0]&&!$('#admmsg')){const d=document.createElement('div');d.id='admmsg';d.className='mtoast';d.innerHTML=`<div class="mt-txt"><b>📢 ${tt('رسالة من الإدارة')}</b><span data-notr>${esc(data[0].body)}</span></div><button class="mt-go">✕</button>`;d.onclick=()=>{seen=data[0].id;try{localStorage.setItem('trkiz.adm',seen)}catch(e){}d.remove()};$('#msg-toast-host').appendChild(d);got()}}
+setInterval(inbox,15000);setTimeout(inbox,3000);
+new MutationObserver(()=>{const p=$('#pg-admin');if(!adm()||!p.children.length||$('#bcast'))return;const c=document.createElement('div');c.className='card';c.id='bcast';c.innerHTML='<h3>📢 رسالة لكل المستخدمين</h3><textarea maxlength="500" rows="3"></textarea><button class="btn">إرسال</button>';c.querySelector('button').onclick=async()=>{const t=c.querySelector('textarea');if(!t.value.trim())return;try{await rpc('admin_message_all',{p_body:t.value.trim()});t.value='';say('تم')}catch(e){say(errMsg(e))}};p.prepend(c)}).observe($('#pg-admin'),{childList:true});
+})();

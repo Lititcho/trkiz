@@ -7,6 +7,16 @@
 'use strict';
 const LANGS={ar:{name:'العربية',dir:'rtl'},en:{name:'English',dir:'ltr'},fr:{name:'Français',dir:'ltr'},he:{name:'עברית',dir:'rtl'}};
 const ROWS=[
+["رسالة لكل المستخدمين", "Message all users", "Message à tous", "הודעה לכולם"],
+["رسالة من الإدارة", "Message from admin", "Message de l’admin", "הודעה מההנהלה"],
+["مجموع ساعات الدراسة", "Total study hours", "Total d’heures d’étude", "סך שעות לימוד"],
+["لوحة التحكم", "Dashboard", "Tableau de bord", "לוח בקרה"],
+["الشخصيات", "Characters", "Personnages", "דמויות"],
+["المهام", "Tasks", "Tâches", "משימות"],
+["الملاحظات", "Notes", "Notes", "הערות"],
+["متصل الآن", "Online now", "En ligne", "מחובר"],
+["آخر ظهور", "Last seen", "Vu récemment", "נראה לאחרונה"],
+["حساب موثّق", "Verified account", "Compte vérifié", "חשבון מאומת"],
 /* ---- الواجهة العامة ---- */
 ["تركيز","Tarkeez","Tarkeez","Tarkeez"],
 ["ركّز، ذاكر، أنجز","Focus, study, achieve","Concentre-toi, étudie, réussis","התרכז, למד, הצלח"],

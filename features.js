@@ -55,7 +55,6 @@ setInterval(()=>{if(user&&user.created_at&&Date.now()-new Date(user.created_at)<
 /* launcher */
 const b=document.createElement('button');b.className='fx-fab';b.textContent='🧰';b.title='أدواتي';b.setAttribute('aria-label','أدواتي');
 b.onclick=()=>openModal('<b>🧰 أدواتي</b><button class="btn wide" id="f1">📅 المخطط الأسبوعي</button><button class="btn wide" id="f2">📊 إحصائيات الشهر</button><button class="btn wide" id="f3">🔊 صوت الخلفية</button><button class="btn wide" id="f4">❓ How to Use Tarkiz</button><button class="btn wide" id="f5">🎁 صندوق ساعة التركيز</button><button class="btn g wide" id="fx-x">إغلاق</button>',()=>{$('#f1').onclick=planner;$('#f2').onclick=stats;$('#f3').onclick=sound;$('#f4').onclick=()=>tour();$('#f5').onclick=async()=>{if(!need())return;const b=$('#f5');b.disabled=true;try{const r=await rpc('claim_hourly_box');if(r.claimed){prof.coins+=r.coins;say('🎁 ربحت '+r.coins+' عملة')}else say('بقي '+Math.ceil(r.remaining_sec/60)+' دقيقة تركيز للصندوق التالي')}catch(e){say(errMsg(e))}b.disabled=false};$('#fx-x').onclick=closeModal});
-document.body.appendChild(b);
 addEventListener('pagehide',save);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-rp]');if(!b||b.disabled)return;b.disabled=true;
   try{await rpc('chat_report',{p_id:+b.dataset.rp});say('تم إرسال البلاغ')}catch(x){b.disabled=false;say(errMsg(x))}},true);
