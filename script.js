@@ -482,7 +482,7 @@ function authModal(m){
     $('#sw').onclick=()=>{mode=mode==='in'?'up':'in';draw()};
     $('#gg').onclick=async()=>{if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent)){msg('جوجل لا يسمح بالدخول من داخل هذا التطبيق. افتح الموقع في Chrome أو Safari');return}$('#gg').classList.add('busy');const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}});if(error){$('#gg').classList.remove('busy');msg('تعذّر الاتصال بـ Google')}};
     if($('#fp'))$('#fp').onclick=async()=>{const e=$('#em').value.trim();if(!e){msg('اكتب بريدك أولاً');return}
-      const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:back});msg(error?'تعذّر إرسال الرابط':'أرسلنا رابط إعادة التعيين إلى بريدك',!error)};
+      const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:back});msg(error?(error.status===429?'طلبات كثيرة على البريد. انتظر ساعة ثم أعد المحاولة':'تعذّر إرسال الرابط'):'أرسلنا رابط إعادة التعيين إلى بريدك',!error)};
     $('#ae').onclick=async()=>{
       const e=$('#em').value.trim(),p=$('#pw').value;
       if(!/^\S+@\S+\.\S+$/.test(e)){msg('اكتب بريداً صحيحاً');return}

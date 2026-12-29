@@ -1,14 +1,14 @@
 /* هيكل التصميم الجديد وصفحات: المواد، الإحصائيات، الإنجازات */
 (()=>{
 const META={dash:['🏠','لوحة التحكم'],study:['⏱','غرفة التركيز','ركّز على جلسة واحدة.'],subjects:['📚','موادي','كل ما تدرسه في مكان واحد.'],progress:['📅','تقدّمي','رتبتك وأسبوعك.'],stats:['📊','الإحصائيات','الأنماط وراء تقدّمك.'],league:['🏆','الدوري والترتيب','دوري أسبوعي واحد للجميع.'],awards:['🎖','الإنجازات','كل محطة تترك أثراً.'],friends:['👥','الأصدقاء','ادرسوا معاً.'],ai:['🤖','الذكاء الاصطناعي','مساعدك في الدراسة.'],heroes:['🦸','الشخصيات','اختر رفيقك.'],shop:['🛍','المتجر','اصرف عملاتك.'],admin:['🛡','الإدارة','المستخدمون مرتبون حسب الدراسة.']};
-const nav=$('.nav'),btn=n=>{let b=nav.querySelector(`[data-nav="${n}"]`);if(!b){b=document.createElement('button');b.dataset.nav=n;if(n==='admin')b.hidden=true}b.textContent=META[n][0]+'  '+META[n][1];b.setAttribute('data-notr','');return b};
-const label=t=>{const s=document.createElement('small');s.textContent=t;s.setAttribute('data-notr','');return s};
-['subjects','stats','awards'].forEach(n=>{NAVS.push(n);const s=document.createElement('section');s.id='pg-'+n;s.hidden=true;s.setAttribute('data-notr','');$('#pg-study').before(s)});
-const go1=document.createElement('button');go1.className='dgo';go1.textContent='▶ ابدأ التركيز';go1.setAttribute('data-notr','');go1.onclick=()=>go('study');
+const nav=$('.nav'),btn=n=>{let b=nav.querySelector(`[data-nav="${n}"]`);if(!b){b=document.createElement('button');b.dataset.nav=n;if(n==='admin')b.hidden=true}b.textContent=META[n][0]+'  '+META[n][1];b.removeAttribute('data-notr');return b};
+const label=t=>{const s=document.createElement('small');s.textContent=t;s.removeAttribute('data-notr');return s};
+['subjects','stats','awards'].forEach(n=>{NAVS.push(n);const s=document.createElement('section');s.id='pg-'+n;s.hidden=true;s.removeAttribute('data-notr');$('#pg-study').before(s)});
+const go1=document.createElement('button');go1.className='dgo';go1.textContent='▶ ابدأ التركيز';go1.removeAttribute('data-notr');go1.onclick=()=>go('study');
 const parts=[go1,label('الدراسة'),...['dash','study','subjects'].map(btn),label('النمو'),...['progress','stats','league','awards'].map(btn),label('أنت'),...['friends','ai','heroes','shop','admin'].map(btn)];
 nav.append(...parts);
 $$('[data-nav]',nav).forEach(b=>b.onclick=()=>go(b.dataset.nav));
-const head=()=>{const m=META[S.nav];let h=$('#phead');if(!h){h=document.createElement('div');h.id='phead';h.setAttribute('data-notr','');$('#pg-study').parentNode.insertBefore(h,$('#pg-dash'))}h.hidden=!m||!m[2];if(m&&m[2])h.innerHTML=`<h1>${m[1]}</h1><p class="mut">${m[2]}</p>`};
+const head=()=>{const m=META[S.nav];let h=$('#phead');if(!h){h=document.createElement('div');h.id='phead';h.removeAttribute('data-notr');$('#pg-study').parentNode.insertBefore(h,$('#pg-dash'))}h.hidden=!m||!m[2];if(m&&m[2])h.innerHTML=`<h1>${m[1]}</h1><p class="mut">${m[2]}</p>`};
 const h=s=>(s/3600).toFixed(1)+' سا',card=(t,v)=>`<div class="card"><div class="mut">${t}</div><b class="dnum">${v}</b></div>`;
 const rows=()=>(P&&P.rows)||[],since=n=>shift(dayKey(),-n);
 const bySub=from=>{const o={};rows().forEach(r=>{if(r.subject&&r.day>=from)o[r.subject]=(o[r.subject]||0)+r.seconds});return o};

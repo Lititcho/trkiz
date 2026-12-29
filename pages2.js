@@ -2,8 +2,8 @@
 (()=>{
 const D=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],PR=[['m','☀️ صباحاً'],['a','🌤️ بعد الظهر'],['n','🌙 ليلاً']];
 const NEW={schedule:['📆 الجدول الأسبوعي','الجدول الأسبوعي','صمّم أسبوعاً يجعل الدراسة عادة.'],settings:['⚙ الإعدادات','الإعدادات','ملفك وتفضيلاتك وحسابك.']};
-Object.entries(NEW).forEach(([n,m])=>{NAVS.push(n);const s=document.createElement('section');s.id='pg-'+n;s.hidden=true;s.setAttribute('data-notr','');$('#pg-study').before(s);
-  const b=document.createElement('button');b.dataset.nav=n;b.textContent=m[0];b.setAttribute('data-notr','');b.onclick=()=>go(n);
+Object.entries(NEW).forEach(([n,m])=>{NAVS.push(n);const s=document.createElement('section');s.id='pg-'+n;s.hidden=true;s.removeAttribute('data-notr');$('#pg-study').before(s);
+  const b=document.createElement('button');b.dataset.nav=n;b.textContent=m[0];b.removeAttribute('data-notr');b.onclick=()=>go(n);
   n==='schedule'?$('.nav [data-nav="subjects"]').after(b):$('.nav').append(b)});
 
 async function schedule(el){
@@ -31,7 +31,7 @@ pageLeague=async function(){
   let r;try{r=await rpc('join_league')}catch(e){return}
   if(S.nav!=='league')return;const m=r.members||[],me=m.findIndex(x=>x.me),sec=Math.max(0,(new Date(r.week_end+'T23:59:59Z')-Date.now())/1000);
   $$('.ff-rank-card,.lgx',el).forEach(x=>x.remove());
-  el.insertAdjacentHTML('afterbegin',`<div class="lgx" data-notr><div class="dhero"><div><h1>دوري واحد. الكل يشارك.</h1><p>ركّز، اجمع النقاط، واصعد في الترتيب.</p></div><div class="dlvl">ينتهي الدوري بعد<h2>${Math.floor(sec/86400)} يوم · ${Math.floor(sec%86400/3600)} سا</h2></div></div>
+  el.insertAdjacentHTML('afterbegin',`<div class="lgx"><div class="dhero"><div><h1>دوري واحد. الكل يشارك.</h1><p>ركّز، اجمع النقاط، واصعد في الترتيب.</p></div><div class="dlvl">ينتهي الدوري بعد<h2>${Math.floor(sec/86400)} يوم · ${Math.floor(sec%86400/3600)} سا</h2></div></div>
   <div class="podium">${[1,0,2].filter(i=>m[i]).map(i=>`<div class="card p${i+1}"><b>${['👑 1','2','3'][i]}</b><div>${avHtml(m[i],'lg')}</div><h3>${nameHtml(m[i])}</h3><span class="mut">${m[i].minutes||0} د</span></div>`).join('')}</div>
   <div class="dgrid">${me<0?'':`<div class="card"><div class="mut">ترتيبك</div><b class="dnum">#${me+1}</b><div>${m[me].minutes||0} د من ${m.length} متنافسين</div>${me?`<p>${(m[me-1].minutes||0)-(m[me].minutes||0)+1} د لتصل إلى #${me}</p>`:''}</div>`}<div class="card"><h3>مكافآت الأسبوع</h3><p>👑 الأول: 100 عملة</p><p>🏅 من 2 إلى 5: 40 عملة</p></div></div></div>`);
 };
@@ -52,7 +52,7 @@ pageHeroes=async function(){
 };
 /* الشريط العلوي */
 const names=()=>Object.fromEntries([...document.querySelectorAll('.nav [data-nav]')].filter(b=>!b.hidden).map(b=>[b.textContent.replace(/^[^\u0621-\u064A]+/,''),b.dataset.nav]));
-const bar=document.createElement('div');bar.className='tbar';bar.setAttribute('data-notr','');
+const bar=document.createElement('div');bar.className='tbar';bar.removeAttribute('data-notr');
 bar.innerHTML='<b id="crumb"></b><input id="tsearch" list="tlist" placeholder="🔍 بحث"><datalist id="tlist"></datalist><button class="btn s" id="tfocus">▶ ابدأ التركيز</button><button class="icon" id="tmode" aria-label="المظهر">🌙</button><button class="icon" id="tbell" aria-label="الإشعارات">🔔</button>';
 $('.tools').before(bar);
 $('#tsearch').onfocus=()=>$('#tlist').innerHTML=Object.keys(names()).concat(S.subs.map(s=>s.name)).map(n=>`<option value="${esc(n)}">`).join('');
