@@ -1,6 +1,6 @@
 const KEY='tarkeez.v1',MAXS=4,MAXV=10,STREAK_MIN=600; /* يوم الستريك = 10 دقائق تركيز */
 const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Algiers'}catch(e){return 'Africa/Algiers'}})();
-const NAVS=['study','progress','league','friends','ai','shop','heroes','admin'];
+const NAVS=['dash','study','progress','league','friends','ai','shop','heroes','admin'];
 let COIN='<svg class="ci" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cg1" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe29a"/><stop offset=".5" stop-color="#f2a03d"/><stop offset="1" stop-color="#b8661a"/></linearGradient><linearGradient id="cg2" x1="14" y1="10" x2="50" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c9741c"/><stop offset="1" stop-color="#ffd37a"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#cg1)" stroke="#9a5412" stroke-width="1.5"/><circle cx="32" cy="32" r="26.5" fill="none" stroke="#fff3c4" stroke-width="1" stroke-dasharray="1.6 2.6" opacity=".85"/><circle cx="32" cy="32" r="22" fill="url(#cg2)" stroke="#9a5412" stroke-width="1"/><circle cx="32" cy="32" r="16" fill="#0b5a3c"/><circle cx="32" cy="32" r="11" fill="#fffdf8"/><circle cx="32" cy="32" r="6.5" fill="#0b5a3c"/><circle cx="32" cy="32" r="2.6" fill="#f2a03d"/><path d="M14 22a21 21 0 0 1 14-13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></svg>';const COIN0=COIN;
 
 /* شارة التوثيق الزرقاء بنجمة ثمانية (مثل إنستغرام وفيسبوك) */
@@ -19,7 +19,7 @@ const LU='tarkeez.lastuser',ukey=id=>id?'tarkeez.u.'+id:KEY;
 function readState(k){
   let x=null;try{x=JSON.parse(localStorage.getItem(k))}catch(e){}
   if(!x||!x.subs)x={subs:[],active:null,tab:'v'};
-  x.nav=NAVS.includes(x.nav)?x.nav:'study';
+  x.nav=NAVS.includes(x.nav)?x.nav:'dash';
   x.remind=x.remind||{on:false,time:'20:00',last:''};
   x.subs.forEach(s=>{
     s.focus=s.focus||0;
@@ -378,6 +378,7 @@ function renderNav(){
 }
 function go(n){S.nav=n;saveNow();if(n!=='study'&&frame)cmd(frame,'pauseVideo');renderNav();renderPage()}
 function renderPage(){
+  if(S.nav==='dash'&&window.pageDash)pageDash();
   if(S.nav==='progress')pageProgress();else if(S.nav==='league')pageLeague();else if(S.nav==='friends')pageFriends();else if(S.nav==='shop')pageShop();else if(S.nav==='ai')pageAI();else if(S.nav==='admin')pageAdmin();else if(S.nav==='heroes'&&window.pageHeroes)pageHeroes();
   renderStrip();
 }
@@ -1258,7 +1259,7 @@ if((q||'')!==adQ){adQ=q||'';adPage=0}
   try{adUsers=await rpc('admin_find_users',{p_q:q||''})}catch(e){box.innerHTML=`<div class="msg">${errMsg(e)}</div>`;return}
   if(!adUsers.length){box.innerHTML='<div class="mut">لا نتائج.</div>';return}
   const pages=Math.ceil(adUsers.length/5);adPage=Math.min(adPage,pages-1);const off=adPage*5;
-box.innerHTML=adUsers.slice(off,off+5).map((u,j)=>{const i=off+j;return `<div class="adu"><div class="row">${avHtml(u)}<div class="meta"><div><b>${esc(u.display_name||u.username)}</b>${vBadge(u)} <span class="mut" dir="ltr">@${esc(u.username)}</span>${u.is_admin?' <span class="tg">مشرف</span>':''}${u.banned?' <span class="tg red">محظور</span>':''}</div><div class="mut" dir="ltr" style="text-align:start">${esc(u.email||'')}</div></div></div>
+box.innerHTML=adUsers.slice(off,off+5).map((u,j)=>{const i=off+j;return `<div class="adu"><div class="row">${adQ?'':`<span class="adrank">${i+1}</span>`}${avHtml(u)}<div class="meta"><div><b>${esc(u.display_name||u.username)}</b>${vBadge(u)} <span class="mut" dir="ltr">@${esc(u.username)}</span>${u.is_admin?' <span class="tg">مشرف</span>':''}${u.banned?' <span class="tg red">محظور</span>':''}</div><div class="mut" dir="ltr" style="text-align:start">${esc(u.email||'')}</div></div></div>
     <div class="mut" style="margin:6px 0">${COIN} ${u.coins} · ${TIERS[u.tier]?TIERS[u.tier][0]+' '+TIERS[u.tier][1]:'—'} · ⏱ ${u.minutes} د${u.bonus?` · مكافأة الدوري ${u.bonus>0?'+':''}${u.bonus}`:''}</div>
     <div class="row"><button class="btn g s" data-a="coins" data-i="${i}">العملات</button><button class="btn g s" data-a="badges" data-i="${i}">الشارات</button><button class="btn g s" data-a="bonus" data-i="${i}">نقاط الدوري</button><button class="btn g s" data-a="league" data-i="${i}">الدوري</button><button class="btn g s" data-a="mins" data-i="${i}">إضافة دقائق</button><button class="btn g s" data-a="reset" data-i="${i}">تصفير التقدم</button><button class="btn g s" data-a="verify" data-i="${i}">${u.verified?'إلغاء التوثيق':'توثيق الحساب'}</button><button class="btn g s" data-a="edit" data-i="${i}">تعديل</button><button class="btn g s" data-a="ban" data-i="${i}">${u.banned?'رفع الحظر':'حظر'}</button></div></div>`}).join('')+(pages>1?`<div class="row"><button class="btn g s" id="adPrev" ${adPage?'':'disabled'}>السابق</button><span class="mut">${adPage+1} / ${pages}</span><button class="btn g s" id="adNext" ${adPage<pages-1?'':'disabled'}>التالي</button></div>`:'');
 if(pages>1){$('#adPrev').onclick=()=>{adPage--;adminSearch(adQ)};$('#adNext').onclick=()=>{adPage++;adminSearch(adQ)}}

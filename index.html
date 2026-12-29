@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>try{var l=localStorage.getItem("trkiz.lang");if(l&&l!=="ar"){document.documentElement.lang=l;document.documentElement.dir=l==="he"?"rtl":"ltr"}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b5a3c">
+<meta name="theme-color" content="#2563eb">
 <title>تركيز</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Sans+Hebrew:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -16,6 +16,7 @@
 <header class="top"><div class="top-in">
   <a class="logo" href="./"><span class="mark">🎯</span><b>تركيز</b><span class="tag">ركّز، ذاكر، أنجز.</span></a>
   <nav class="nav" aria-label="التنقل">
+    <button data-nav="dash">🏠 لوحة التحكم</button>
     <button data-nav="study">المذاكرة</button>
     <button data-nav="progress">تقدّمي</button>
     <button data-nav="league">الدوري</button>
@@ -34,6 +35,7 @@
   <div id="ann" class="ann" hidden></div>
   <div id="strip" class="strip" hidden></div>
 
+  <section id="pg-dash" data-notr hidden></section>
   <section id="pg-study">
     <div id="bar" class="card row"></div>
     <div id="empty" class="card empty" hidden><div class="em">📚</div><h3>أضف مادتك الأولى من الشريط أعلاه</h3><p class="mut">كل مادة لها فيديوهاتها ومؤقتها وملفاتها المستقلة (4 مواد، ويمكن زيادتها من المتجر).</p></div>
@@ -91,6 +93,7 @@
 <script src="script.js"></script>
 <script src="features.js"></script>
 <script src="heroes.js"></script>
+<script src="dash.js"></script>
 <script>if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
