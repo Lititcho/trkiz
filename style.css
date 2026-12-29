@@ -609,3 +609,57 @@ body{background-image:none}
 .dbars i{width:min(36px,100%);border-radius:10px;background:linear-gradient(#2563eb,#93b4f8)}
 .dbars i.now{background:linear-gradient(#8b5cf6,#c4a9fb)}
 .dlvl .bar{background:#ffffff40}
+.dhero{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.dhero>div:first-child{flex:1;min-width:260px}
+.dchar{width:200px;background:#eef1fb;color:#0f172a;border-radius:24px;padding:8px;text-align:center}
+.dtimer{width:230px;height:230px;margin:16px auto;border-radius:50%;background:radial-gradient(var(--card) 64%,transparent 65%),linear-gradient(45deg,#2563eb,#8b5cf6);display:grid;place-items:center;font-size:52px}
+.dpre{justify-content:center;margin-bottom:12px}
+.drow{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.drow>#dh2{width:220px}
+.drow>div:last-child{flex:1;min-width:200px}
+.dgrid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+#dh1,#dh2{height:240px}
+/* ---------- design shell ---------- */
+.nav small{color:var(--mut);padding:10px 16px 0;font-size:12px}
+.nav .dgo{background:var(--grad);color:#fff;font-weight:700}
+@media(max-width:899px){.nav small,.nav .dgo{display:none}}
+#phead h1{margin:8px 0 0;font-size:34px}
+#phead p{margin:0 0 18px}
+#pg-stats>*,#pg-awards>*{margin-bottom:16px}
+.dsubs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.dthree{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.dthree div{background:var(--chip);border-radius:14px;padding:10px;display:flex;flex-direction:column}
+.daw>span{font-size:36px}.daw.off{opacity:.55}
+#tcard{justify-content:center;text-align:center}
+#tcard #tt{flex-basis:260px;height:260px;margin:8px calc(50% - 130px);border-radius:50%;display:grid;place-items:center;font-size:58px;background:radial-gradient(var(--card) 64%,transparent 65%),linear-gradient(45deg,#2563eb,#8b5cf6)}
+body.fm #phead{display:none}
+@media(min-width:900px){.top .nav button{padding:8px 16px}.top .nav{gap:3px;padding-bottom:140px}}
+@media(min-width:900px){.fx-fab{left:auto!important;right:18px!important}}
+/* ---------- schedule / settings / league / heroes / topbar ---------- */
+.tbar{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.tbar #crumb{margin-inline-end:auto}
+#tsearch{width:200px;border-radius:999px}
+@media(max-width:899px){.tbar{grid-column:1/-1;grid-row:3}.tbar #crumb,.tbar #tfocus{display:none}}
+@media(min-width:900px){.top .top-in{grid-template-columns:1fr auto;max-width:none}.top .logo{display:none}.top .nav{padding-top:16px}}
+#pg-schedule>*,.lgx>*,#pg-heroes>*{margin-bottom:16px}
+.wsc{overflow-x:auto}
+.wgrid{display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:8px}
+.wday{background:var(--chip);border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.wday h4{margin:0;text-align:center}.wday.now h4{background:var(--grad);color:#fff;border-radius:12px;padding:6px}
+.wit{background:var(--card);border-radius:12px;padding:6px}
+.wit input:not([type=checkbox]){width:100%;border:0;background:transparent;color:var(--ink)}
+.wit.done input[data-f]{text-decoration:line-through;opacity:.6}
+.shead{margin-bottom:16px}.sban{height:110px;border-radius:24px 24px 0 0;background:var(--grad)}
+.shead .row{padding:0 20px;margin-top:-20px}
+.sform>b{display:none}.sform .fld{display:block;margin:12px 0}.sform input:not([type=checkbox]):not([type=file]),.sform select{width:100%}
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end;text-align:center}
+.podium .card>div{display:flex;justify-content:center}.podium .p1{padding-bottom:40px}
+#pg-league .lbs .lb{border-bottom:1px solid var(--line);border-radius:0}
+.hbig{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:center}
+#hv{height:420px}
+.hcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;text-align:center}
+.hth{height:220px}.hcol .sel{outline:2px solid var(--g)}
+#pg-progress:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:start}
+#pg-progress>*{margin:0;min-width:0}#pg-progress>:first-child{grid-column:1/-1}
+@media(max-width:480px){#pg-progress:not([hidden]){grid-template-columns:1fr}.podium{gap:4px}}
