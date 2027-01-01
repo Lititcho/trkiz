@@ -668,3 +668,13 @@ body.fm #phead{display:none}
 
 .top .tools .auth-btn{display:inline-flex!important;flex:none;white-space:nowrap}
 @media(max-width:480px){.top .logo .tag{display:none}.top .auth-btn{padding:7px 10px;font-size:13px}.top .auth-btn svg{display:none}}
+
+.pdfp .pg{position:relative}
+.textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;text-align:initial;transform-origin:0 0;z-index:2;-webkit-user-select:text;user-select:text}
+.textLayer span,.textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+.textLayer span.markedContent{top:0;height:0}
+.textLayer ::selection{background:rgba(0,100,255,.3)}
+.cm .cb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cmenu{position:fixed;inset:0;z-index:99998}
+#cmenu .card{position:fixed;display:flex;flex-direction:column;gap:6px;padding:8px}
+#cmenu [data-e]{border:0;background:none;font-size:24px;cursor:pointer;padding:4px}

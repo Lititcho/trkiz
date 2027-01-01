@@ -1108,6 +1108,8 @@ async function pdfView(box,blob,key){
       await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
       if(g!==gen||d.dataset.g!==String(g))return;
       d.style.height=c.style.height;d.replaceChildren(c);
+      const tl=document.createElement('div');tl.className='textLayer';tl.style.setProperty('--scale-factor',k);d.appendChild(tl);
+      await window.pdfjsLib.renderTextLayer({textContentSource:await p.getTextContent(),container:tl,viewport:p.getViewport({scale:k})}).promise;
     }catch(e){}
   }
   async function setZoom(nz,cx,cy){
@@ -1603,8 +1605,8 @@ function msgRender(){
   ({chats:vChats,friends:vFriends,reqs:vReqs,newgroup:vNewGroup,chat:vChat,ginfo:vGInfo})[v]();
 }
 const drv=c=>c.kind==='team'||c.kind==='challenge'
-  ?{list:a=>rpc('chat_list',{p_kind:c.kind,p_code:c.ref,p_after:a}),send:b=>rpc('chat_send',{p_kind:c.kind,p_code:c.ref,p_body:b}),del:id=>rpc('chat_delete',{p_id:id})}
-  :{list:async a=>{const r=await rpc('msg_list',{p_kind:c.kind,p_ref:c.ref,p_after:a});if(Array.isArray(r))return r;M.ru=+(r&&r.read_up_to)||0;return(r&&r.messages)||[]},send:b=>rpc('msg_send',{p_kind:c.kind,p_ref:c.ref,p_body:b}),del:id=>rpc('msg_delete',{p_id:id})};
+  ?{list:a=>rpc('chat_list',{p_kind:c.kind,p_code:c.ref,p_after:a}),send:b=>rpc('chat_send',{p_kind:c.kind,p_code:c.ref,p_body:b}),del:id=>rpc('chat_delete',{p_id:id}),edit:(id,b)=>rpc('chat_edit',{p_id:id,p_body:b})}
+  :{list:async a=>{const r=await rpc('msg_list',{p_kind:c.kind,p_ref:c.ref,p_after:a});if(Array.isArray(r))return r;M.ru=+(r&&r.read_up_to)||0;return(r&&r.messages)||[]},send:b=>rpc('msg_send',{p_kind:c.kind,p_ref:c.ref,p_body:b}),del:id=>rpc('msg_delete',{p_id:id}),edit:(id,b)=>rpc('msg_edit',{p_id:id,p_body:b})};
 async function loadFr(){M.fr=await rpc('friends_overview');if(M.sum)M.sum.requests=M.fr.incoming.length;msgBadge();return M.fr}
 
 /* --- المحادثات --- */
@@ -1697,16 +1699,21 @@ function vChat(){
   M.stop=()=>{stop=true;clearTimeout(M.timer)};
   const alive=()=>!stop&&M.open&&M.view==='chat'&&!!$('#mcm');
   const html=m=>{const t=new Date(m.ts);
-    return`<div class="cm ${m.me?'me':''}" data-mid="${m.id}">${avHtml(m)}<div class="cb"><div class="ch"><span>${nameHtml(m)}</span><span class="mut">${pad(t.getHours())}:${pad(t.getMinutes())}</span>${m.me?`<button class="cx" data-cd="${m.id}" aria-label="حذف الرسالة">✕</button>`:''}</div><div class="ct" data-notr>${esc(m.body)}</div></div></div>`};
+    return`<div class="cm ${m.me?'me':''}" data-mid="${m.id}">${avHtml(m)}<div class="cb"><div class="ch"><span>${nameHtml(m)}</span><span class="mut">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="mut ced">${m.edited?'(معدّلة)':''}</span></div>${m.voice?`<button class="btn g s" data-voice="${m.id}">▶ رسالة صوتية</button>`:`<div class="ct" data-notr>${esc(m.body)}</div>`}</div></div>`};
   b.innerHTML=`<div class="chat" style="height:100%"><div class="mut mpn">${c.kind==='dm'?'محادثة خاصة بينك وبين صديقك. كن لطيفاً 🤝':'محادثة خاصة بأعضاء هذه المجموعة فقط. كن لطيفاً 🤝'}</div>
     <div class="cmsgs" id="mcm" aria-live="polite"><div class="mut ph" style="text-align:center">جارٍ التحميل…</div></div><div class="msg" id="mce"></div>
-    <div class="row" style="flex-wrap:nowrap"><input id="mci" maxlength="500" placeholder="اكتب رسالة…" autocomplete="off" aria-label="اكتب رسالة" style="flex:1;margin-top:0"><button class="btn" id="mcs">إرسال</button></div></div>`;
+    <div class="row" style="flex-wrap:nowrap"><input id="mci" maxlength="500" placeholder="اكتب رسالة…" autocomplete="off" aria-label="اكتب رسالة" style="flex:1;margin-top:0"><button class="btn g" id="mcx" hidden aria-label="إلغاء">✕</button><button class="btn g" id="mcv" aria-label="رسالة صوتية">🎤</button><button class="btn" id="mcs">إرسال</button></div></div>`;
+  let editing=0,rec=null;
   async function pull(first){
     clearTimeout(M.timer);
     try{
-      const r=await d.list(last),cm=$('#mcm');if(!cm||stop)return;
+      const r=await d.list(0),cm=$('#mcm');if(!cm||stop)return;
+      const ids=new Set(r.map(m=>String(m.id))),min=r.length?+r[0].id:0;
+      $$('#mcm .cm').forEach(el=>{if(+el.dataset.mid>=min&&!ids.has(el.dataset.mid))el.remove()});
+      r.forEach(m=>{const el=cm.querySelector(`.cm[data-mid="${m.id}"]`);if(!el||!m.edited)return;const t=el.querySelector('.ct');if(t&&t.textContent!==m.body)t.textContent=m.body;el.querySelector('.ced').textContent='(معدّلة)'});
       const near=first||cm.scrollHeight-cm.scrollTop-cm.clientHeight<90;
-      if(r.length){const ph=cm.querySelector('.ph');if(ph)ph.remove();r.forEach(m=>{if(m.id>last){last=m.id;cm.insertAdjacentHTML('beforeend',html(m))}});if(near)cm.scrollTop=cm.scrollHeight}
+      var fresh=r.some(m=>!m.me&&m.id>last);
+      if(r.length){const ph=cm.querySelector('.ph');if(ph)ph.remove();let added=false;r.forEach(m=>{if(m.id>last){last=m.id;added=true;cm.insertAdjacentHTML('beforeend',html(m))}});if(near&&added)cm.scrollTop=cm.scrollHeight}
       else if(first)cm.innerHTML='<div class="mut ph" style="text-align:center">لا رسائل بعد. ابدأ المحادثة 👋</div>';
       const em=$('#mce');if(em)em.textContent='';
       if(c.kind==='dm'&&M.ru){
@@ -1714,21 +1721,59 @@ function vChat(){
         mine.forEach(el=>{const s=el.querySelector('.cseen');if(s)s.remove()});
         for(let k=mine.length-1;k>=0;k--){if(+mine[k].dataset.mid<=M.ru){mine[k].querySelector('.cb').insertAdjacentHTML('beforeend','<span class="cseen">تمت القراءة 👁</span>');break}}
       }
-      if(first||r.some(m=>!m.me))msgSummary();
+      if(first||fresh)msgSummary();
     }catch(e){const em=$('#mce');if(em)em.textContent=errMsg(e);if(first){const ph=document.querySelector('#mcm .ph');if(ph)ph.textContent='تعذّر تحميل الرسائل'}}
     if(alive())M.timer=setTimeout(pull,document.hidden?15000:4000);
   }
   const send=async()=>{
     const i=$('#mci'),v=i.value.trim();if(!v)return;
-    i.value='';$('#mcs').disabled=true;
-    try{await d.send(v);await pull()}catch(e){const em=$('#mce');if(em)em.textContent=errMsg(e);i.value=v}
+    const id=editing;i.value='';$('#mcs').disabled=true;
+    try{if(id){await d.edit(id,v);endEdit()}else await d.send(v);await pull()}catch(e){const em=$('#mce');if(em)em.textContent=errMsg(e);i.value=v}
     const sd=$('#mcs');if(sd)sd.disabled=false;i.focus();
   };
   $('#mcs').onclick=send;$('#mci').onkeydown=e=>{if(e.key==='Enter')send()};
-  $('#mcm').onclick=async e=>{
-    const x=e.target.closest('[data-cd]');if(!x)return;
-    try{await d.del(+x.dataset.cd);const el=x.closest('.cm');if(el)el.remove()}catch(err){say(errMsg(err))}
+  const fail=err=>say(errMsg(err));
+  const endEdit=()=>{editing=0;$('#mcs').textContent='إرسال';$('#mcx').hidden=true;$('#mci').value=''};
+  const closeMenu=()=>{const x=$('#cmenu');if(x)x.remove()};
+  function menu(el,x,y){
+    closeMenu();const id=+el.dataset.mid,mine=el.classList.contains('me'),txt=el.querySelector('.ct');
+    const n=document.createElement('div');n.id='cmenu';
+    n.innerHTML=`<div class="card" role="menu"><div>${['👍','❤️','😂','😮','😢','🔥'].map(k=>`<button data-e="${k}">${k}</button>`).join('')}</div>${mine&&txt?'<button class="btn g s" data-m="edit">✏️ تعديل</button>':''}${mine?'<button class="btn g s" data-m="del">🗑 حذف</button>':''}</div>`;
+    document.body.appendChild(n);const c=n.firstChild;
+    c.style.left=Math.max(8,Math.min(x-c.offsetWidth/2,innerWidth-c.offsetWidth-8))+'px';c.style.top=Math.max(8,Math.min(y-c.offsetHeight-10,innerHeight-c.offsetHeight-8))+'px';
+    const born=Date.now();
+    n.onclick=async ev=>{ev.stopPropagation();if(Date.now()-born<350)return;const b=ev.target.closest('button');closeMenu();if(!b)return;
+      try{if(b.dataset.e)await window.msgReact(id,b.dataset.e);
+        else if(b.dataset.m==='del'){await d.del(id);el.remove()}
+        else{editing=id;$('#mci').value=txt.textContent;$('#mcs').textContent='حفظ';$('#mcx').hidden=false;$('#mci').focus()}}catch(err){fail(err)}};
+  }
+  /* ضغط مطوّل على الرسالة */
+  const box=$('#mcm');let lp=0,px=0,py=0;
+  const cancel=()=>clearTimeout(lp);
+  box.onpointerdown=e=>{const el=e.target.closest('.cm');if(!el||e.target.closest('button,audio'))return;px=e.clientX;py=e.clientY;cancel();lp=setTimeout(()=>menu(el,px,py),450)};
+  box.onpointermove=e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)cancel()};
+  box.onpointerup=box.onpointercancel=box.onpointerleave=box.onscroll=cancel;
+  box.oncontextmenu=e=>{const el=e.target.closest('.cm');if(!el)return;e.preventDefault();cancel();menu(el,e.clientX,e.clientY)};
+  box.onclick=async e=>{
+    const v=e.target.closest('[data-voice]');if(!v)return;v.disabled=true;
+    try{const src=await rpc('voice_get',{p_kind:c.kind,p_ref:c.ref,p_id:+v.dataset.voice});const au=new Audio();au.controls=true;au.src=src;au.style.maxWidth='220px';v.replaceWith(au);au.play().catch(()=>{})}catch(err){v.disabled=false;fail(err)}
   };
+  /* تسجيل صوتي */
+  const recUI=on=>{$('#mcv').textContent=on?'⏹':'🎤';$('#mcx').hidden=!on;$('#mcs').disabled=on;$('#mci').disabled=on;$('#mci').placeholder=on?'جارٍ التسجيل… اضغط ⏹ للإرسال':'اكتب رسالة…'};
+  function stopRec(send){if(!rec)return;rec.send=send;if(rec.state!=='inactive')rec.stop()}
+  $('#mcv').onclick=async()=>{
+    if(rec)return stopRec(true);if(editing)endEdit();
+    let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){say('اسمح للموقع باستعمال الميكروفون');return}
+    if(!alive()||rec){s.getTracks().forEach(t=>t.stop());return}
+    const chunks=[],r=rec=new MediaRecorder(s,{audioBitsPerSecond:32000});let tm=0;
+    r.ondataavailable=e=>chunks.push(e.data);
+    r.onstop=()=>{clearTimeout(tm);s.getTracks().forEach(t=>t.stop());rec=null;const ok=r.send&&alive();if($('#mcv'))recUI(false);if(!ok)return;
+      const f=new FileReader();f.onload=async()=>{try{await rpc('voice_send',{p_kind:c.kind,p_ref:c.ref,p_audio:f.result});await pull()}catch(err){fail(err)}};
+      f.readAsDataURL(new Blob(chunks,{type:(r.mimeType||'audio/webm').split(';')[0]}))};
+    r.start();recUI(true);tm=setTimeout(()=>stopRec(true),60000);
+  };
+  $('#mcx').onclick=()=>{if(rec)stopRec(false);else endEdit()};
+  M.stop=()=>{stop=true;clearTimeout(M.timer);closeMenu();stopRec(false)};
   pull(true);$('#mci').focus();
 }
 
