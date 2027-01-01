@@ -678,3 +678,23 @@ body.fm #phead{display:none}
 #cmenu{position:fixed;inset:0;z-index:99998}
 #cmenu .card{position:fixed;display:flex;flex-direction:column;gap:6px;padding:8px}
 #cmenu [data-e]{border:0;background:none;font-size:24px;cursor:pointer;padding:4px}
+
+.cbar{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:4px 6px}
+.cbar [hidden]{display:none!important}
+.cbar #mci{flex:1;min-width:0;margin:0;border:0;background:none;outline:none}
+.cbar .ic,.cbar #mcx{border:0;background:none;color:var(--ink);width:40px;height:40px;flex:none;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.cbar .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#mcv{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#mcv.on{background:#e1306c;color:#fff;transform:scale(1.25)}
+#mrec{flex:1;display:flex;align-items:center;gap:8px;padding:0 8px;min-width:0;font-size:13px}
+#mrec .dot{width:10px;height:10px;border-radius:50%;background:#e11d48;flex:none;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.vn{display:flex;align-items:center;gap:8px;direction:ltr;min-height:32px}
+.vn button{border:0;background:none;color:inherit;cursor:pointer;font-size:16px;width:28px}
+.vn .wv{display:flex;align-items:center;gap:2px}
+.vn .wv i{width:3px;border-radius:2px;background:currentColor;opacity:.4}
+.vn .wv i.on{opacity:1}
+.vn .vt{font-size:12px;min-width:30px}
+.cimg{display:block;max-width:220px;max-height:260px;min-width:120px;min-height:90px;object-fit:cover;border-radius:12px;cursor:zoom-in}
+.cfull{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:12px}
+.cfull img{max-width:100%;max-height:100%;object-fit:contain}

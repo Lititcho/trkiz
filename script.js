@@ -1699,10 +1699,13 @@ function vChat(){
   M.stop=()=>{stop=true;clearTimeout(M.timer)};
   const alive=()=>!stop&&M.open&&M.view==='chat'&&!!$('#mcm');
   const html=m=>{const t=new Date(m.ts);
-    return`<div class="cm ${m.me?'me':''}" data-mid="${m.id}">${avHtml(m)}<div class="cb"><div class="ch"><span>${nameHtml(m)}</span><span class="mut">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="mut ced">${m.edited?'(معدّلة)':''}</span></div>${m.voice?`<button class="btn g s" data-voice="${m.id}">▶ رسالة صوتية</button>`:`<div class="ct" data-notr>${esc(m.body)}</div>`}</div></div>`};
+    return`<div class="cm ${m.me?'me':''}" data-mid="${m.id}">${avHtml(m)}<div class="cb"><div class="ch"><span>${nameHtml(m)}</span><span class="mut">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="mut ced">${m.edited?'(معدّلة)':''}</span></div>${m.voice?`<div class="vn" data-voice="${m.id}"><button type="button" aria-label="تشغيل">▶</button><span class="wv">${Array.from({length:26},(_,i)=>`<i style="height:${5+(m.id*(i+3)*7)%17}px"></i>`).join('')}</span><span class="vt" dir="ltr"></span></div>`:m.photo?`<img class="cimg" data-img="${m.id}" alt="صورة">`:`<div class="ct" data-notr>${esc(m.body)}</div>`}</div></div>`};
   b.innerHTML=`<div class="chat" style="height:100%"><div class="mut mpn">${c.kind==='dm'?'محادثة خاصة بينك وبين صديقك. كن لطيفاً 🤝':'محادثة خاصة بأعضاء هذه المجموعة فقط. كن لطيفاً 🤝'}</div>
     <div class="cmsgs" id="mcm" aria-live="polite"><div class="mut ph" style="text-align:center">جارٍ التحميل…</div></div><div class="msg" id="mce"></div>
-    <div class="row" style="flex-wrap:nowrap"><input id="mci" maxlength="500" placeholder="اكتب رسالة…" autocomplete="off" aria-label="اكتب رسالة" style="flex:1;margin-top:0"><button class="btn g" id="mcx" hidden aria-label="إلغاء">✕</button><button class="btn g" id="mcv" aria-label="رسالة صوتية">🎤</button><button class="btn" id="mcs">إرسال</button></div></div>`;
+    <div class="cbar"><button type="button" id="mcx" hidden aria-label="إلغاء">✕</button><input id="mci" maxlength="500" placeholder="اكتب رسالة…" autocomplete="off" aria-label="اكتب رسالة"><span id="mrec" hidden><b class="dot"></b><span id="mrt" dir="ltr">0:00</span><span class="mut" id="mrh">ارفع إصبعك للإرسال · اسحب للإلغاء</span></span>
+      <button type="button" class="ic" id="mcv" aria-label="اضغط مطولاً لتسجيل رسالة صوتية"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg></button>
+      <button type="button" class="ic" id="mcp" aria-label="إرسال صورة"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.8"/><path d="M21 15.5l-5-5L5 21"/></svg></button>
+      <input type="file" id="mcf" accept="image/*" hidden><button class="btn" id="mcs">إرسال</button></div></div>`;
   let editing=0,rec=null;
   async function pull(first){
     clearTimeout(M.timer);
@@ -1713,7 +1716,7 @@ function vChat(){
       r.forEach(m=>{const el=cm.querySelector(`.cm[data-mid="${m.id}"]`);if(!el||!m.edited)return;const t=el.querySelector('.ct');if(t&&t.textContent!==m.body)t.textContent=m.body;el.querySelector('.ced').textContent='(معدّلة)'});
       const near=first||cm.scrollHeight-cm.scrollTop-cm.clientHeight<90;
       var fresh=r.some(m=>!m.me&&m.id>last);
-      if(r.length){const ph=cm.querySelector('.ph');if(ph)ph.remove();let added=false;r.forEach(m=>{if(m.id>last){last=m.id;added=true;cm.insertAdjacentHTML('beforeend',html(m))}});if(near&&added)cm.scrollTop=cm.scrollHeight}
+      if(r.length){const ph=cm.querySelector('.ph');if(ph)ph.remove();let added=false;r.forEach(m=>{if(m.id>last){last=m.id;added=true;cm.insertAdjacentHTML('beforeend',html(m))}});if(added)hydrate(near);if(near&&added)cm.scrollTop=cm.scrollHeight}
       else if(first)cm.innerHTML='<div class="mut ph" style="text-align:center">لا رسائل بعد. ابدأ المحادثة 👋</div>';
       const em=$('#mce');if(em)em.textContent='';
       if(c.kind==='dm'&&M.ru){
@@ -1754,26 +1757,60 @@ function vChat(){
   box.onpointermove=e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)cancel()};
   box.onpointerup=box.onpointercancel=box.onpointerleave=box.onscroll=cancel;
   box.oncontextmenu=e=>{const el=e.target.closest('.cm');if(!el)return;e.preventDefault();cancel();menu(el,e.clientX,e.clientY)};
-  box.onclick=async e=>{
-    const v=e.target.closest('[data-voice]');if(!v)return;v.disabled=true;
-    try{const src=await rpc('voice_get',{p_kind:c.kind,p_ref:c.ref,p_id:+v.dataset.voice});const au=new Audio();au.controls=true;au.src=src;au.style.maxWidth='220px';v.replaceWith(au);au.play().catch(()=>{})}catch(err){v.disabled=false;fail(err)}
-  };
-  /* تسجيل صوتي */
-  const recUI=on=>{$('#mcv').textContent=on?'⏹':'🎤';$('#mcx').hidden=!on;$('#mcs').disabled=on;$('#mci').disabled=on;$('#mci').placeholder=on?'جارٍ التسجيل… اضغط ⏹ للإرسال':'اكتب رسالة…'};
-  function stopRec(send){if(!rec)return;rec.send=send;if(rec.state!=='inactive')rec.stop()}
-  $('#mcv').onclick=async()=>{
-    if(rec)return stopRec(true);if(editing)endEdit();
-    let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){say('اسمح للموقع باستعمال الميكروفون');return}
-    if(!alive()||rec){s.getTracks().forEach(t=>t.stop());return}
-    const chunks=[],r=rec=new MediaRecorder(s,{audioBitsPerSecond:32000});let tm=0;
-    r.ondataavailable=e=>chunks.push(e.data);
-    r.onstop=()=>{clearTimeout(tm);s.getTracks().forEach(t=>t.stop());rec=null;const ok=r.send&&alive();if($('#mcv'))recUI(false);if(!ok)return;
+  const args=id=>({p_kind:c.kind,p_ref:c.ref,p_id:+id});
+  /* الصور تُحمَّل عند ظهورها فقط */
+  const seenImg=new IntersectionObserver(es=>es.forEach(async en=>{if(!en.isIntersecting)return;const im=en.target;seenImg.unobserve(im);
+    try{const low=box.scrollHeight-box.scrollTop-box.clientHeight<90;im.onload=()=>{if(low)box.scrollTop=box.scrollHeight};im.src=await rpc('img_get',args(im.dataset.img))}catch(e){im.alt='تعذّر تحميل الصورة'}}),{root:box,rootMargin:'300px'});
+  function hydrate(){box.querySelectorAll('img[data-img]:not([data-w])').forEach(i=>{i.dataset.w=1;seenImg.observe(i)})}
+  function zoom(src){const o=document.createElement('div');o.className='cfull';const i=new Image();i.src=src;o.appendChild(i);o.onclick=()=>o.remove();document.body.appendChild(o)}
+  let au=null;
+  async function play(v){
+    const btn=v.querySelector('button'),bars=v.querySelectorAll('.wv i'),tm=v.querySelector('.vt');
+    if(v._a){if(v._a.paused){if(au&&au!==v._a)au.pause();au=v._a;v._a.play()}else v._a.pause();return}
+    if(v._busy)return;v._busy=1;
+    try{const x=new Audio(await rpc('voice_get',args(v.dataset.voice)));
+      await new Promise(ok=>{x.onloadedmetadata=()=>{if(isFinite(x.duration))return ok();x.ontimeupdate=()=>{x.ontimeupdate=null;x.currentTime=0;ok()};x.currentTime=1e9};x.onerror=ok});
+      const paint=()=>{const r=isFinite(x.duration)&&x.duration?x.currentTime/x.duration:0;bars.forEach((b,i)=>b.classList.toggle('on',i<r*bars.length));tm.textContent=fmt(x.currentTime)};
+      x.ontimeupdate=paint;x.onplay=()=>btn.textContent='❚❚';x.onpause=()=>btn.textContent='▶';x.onended=()=>{x.currentTime=0;paint()};
+      v._a=x;if(au)au.pause();au=x;await x.play()}catch(err){if(!v._a)fail(err)}finally{v._busy=0}
+  }
+  box.onclick=e=>{const v=e.target.closest('[data-voice]');if(v)return play(v);const i=e.target.closest('img[data-img]');if(i&&i.src)zoom(i.src)};
+  /* الصور: اختيار من الجهاز أو لصق لقطة شاشة */
+  async function sendImage(file){
+    if(!file||!/^image\//.test(file.type))return;
+    const u=URL.createObjectURL(file);
+    try{const img=new Image();img.src=u;await img.decode();
+      let max=1280,q=.82,data='';
+      do{const k=Math.min(1,max/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*k));cv.height=Math.max(1,Math.round(img.height*k));
+        const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height);data=cv.toDataURL('image/jpeg',q);max*=.8;q-=.06}while(data.length>880000&&max>300);
+      await rpc('img_send',{p_kind:c.kind,p_ref:c.ref,p_image:data});await pull()}
+    catch(err){fail(err)}finally{URL.revokeObjectURL(u)}
+  }
+  $('#mcp').onclick=()=>$('#mcf').click();
+  $('#mcf').onchange=e=>{sendImage(e.target.files[0]);e.target.value=''};
+  $('#mci').onpaste=e=>{const f=[...e.clipboardData.files].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();sendImage(f)}};
+  /* الصوت: اضغط مطولاً، ارفع للإرسال، اسحب للإلغاء */
+  const mic=$('#mcv');let held=false,drop=false,x0=0,t0=0,tick=0;
+  const recUI=on=>{$('#mrec').hidden=!on;$('#mci').hidden=on;$('#mcp').hidden=on;$('#mcs').hidden=on;mic.classList.toggle('on',on);$('#mrt').textContent='0:00'};
+  function stopRec(send){clearInterval(tick);if(!rec)return;rec.send=send;if(rec.state!=='inactive')rec.stop()}
+  mic.oncontextmenu=e=>e.preventDefault();
+  mic.onpointerdown=async e=>{
+    if(rec||held)return;e.preventDefault();held=true;drop=false;x0=e.clientX;try{mic.setPointerCapture(e.pointerId)}catch(x){}
+    if(editing)endEdit();
+    let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(x){held=false;say('اسمح للموقع باستعمال الميكروفون');return}
+    if(!held||!alive()){s.getTracks().forEach(t=>t.stop());return}
+    const chunks=[],r=rec=new MediaRecorder(s,{audioBitsPerSecond:32000});
+    r.ondataavailable=ev=>chunks.push(ev.data);
+    r.onstop=()=>{s.getTracks().forEach(t=>t.stop());rec=null;const ok=r.send&&alive();if($('#mcv'))recUI(false);if(!ok)return;
       const f=new FileReader();f.onload=async()=>{try{await rpc('voice_send',{p_kind:c.kind,p_ref:c.ref,p_audio:f.result});await pull()}catch(err){fail(err)}};
       f.readAsDataURL(new Blob(chunks,{type:(r.mimeType||'audio/webm').split(';')[0]}))};
-    r.start();recUI(true);tm=setTimeout(()=>stopRec(true),60000);
+    r.start();recUI(true);t0=Date.now();tick=setInterval(()=>{const s=(Date.now()-t0)/1000;$('#mrt')&&($('#mrt').textContent=fmt(s));if(s>=60){held=false;stopRec(true)}},250);
   };
-  $('#mcx').onclick=()=>{if(rec)stopRec(false);else endEdit()};
-  M.stop=()=>{stop=true;clearTimeout(M.timer);closeMenu();stopRec(false)};
+  mic.onpointermove=e=>{if(!held||!rec)return;drop=Math.abs(e.clientX-x0)>70;$('#mrh').textContent=drop?'ارفع إصبعك للإلغاء':'ارفع إصبعك للإرسال · اسحب للإلغاء'};
+  mic.onpointerup=()=>{if(!held)return;held=false;const short=!rec||Date.now()-t0<700;stopRec(!drop&&!short);if(short&&!drop)say('اضغط مطولاً للتسجيل')};
+  mic.onpointercancel=()=>{held=false;stopRec(false)};
+  $('#mcx').onclick=()=>endEdit();
+  M.stop=()=>{stop=true;clearTimeout(M.timer);closeMenu();stopRec(false);seenImg.disconnect();if(au)au.pause()};
   pull(true);$('#mci').focus();
 }
 
