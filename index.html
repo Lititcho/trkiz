@@ -95,12 +95,13 @@ if(location.hash.indexOf('#mig=')===0){if(document.referrer.indexOf('http://'+h)
 <script src="i18n.js"></script>
 <script src="script.js"></script>
 <script src="guard.js"></script>
+<script src="native.js"></script>
 <script src="features.js"></script>
 <script src="heroes.js"></script>
 <script src="dash.js"></script>
 <script src="pages.js"></script>
 <script src="pages2.js"></script>
 <script src="extras.js"></script>
-<script>if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script>if("serviceWorker"in navigator&&location.protocol!=="file:"&&!window.Capacitor)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>

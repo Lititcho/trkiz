@@ -1,0 +1,6 @@
+{
+  "appId": "site.tarkiz.app",
+  "appName": "تركيز",
+  "webDir": "www",
+  "plugins": { "CapacitorUpdater": { "autoUpdate": false, "statsUrl": "" } }
+}

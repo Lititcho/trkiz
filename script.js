@@ -480,9 +480,9 @@ function authModal(m){
     <button class="btn wide" id="ae">${mode==='in'?'دخول':'إنشاء الحساب'}</button>
     <div class="row" style="justify-content:space-between;margin-top:8px"><button class="lnk" id="sw">${mode==='in'?'ليس لدي حساب':'لدي حساب بالفعل'}</button>${mode==='in'?'<button class="lnk" id="fp">نسيت كلمة السر؟</button>':''}</div>`,()=>{
     const msg=(t,ok)=>{const m=$('#am');m.textContent=t;m.className='msg'+(ok?' ok':'')};
-    const back=location.origin+location.pathname.replace(/index\.html$/,'');
+    const back=window.Capacitor?'https://tarkiz.site/':location.origin+location.pathname.replace(/index\.html$/,'');
     $('#sw').onclick=()=>{mode=mode==='in'?'up':'in';draw()};
-    $('#gg').onclick=async()=>{if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent)){if(/Android/i.test(navigator.userAgent)){msg('جارٍ فتح الموقع في Chrome…');location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}else{try{await navigator.clipboard.writeText(back);msg('نسخنا الرابط. الصقه في Safari للدخول بـ Google، أو ادخل هنا بالبريد',true)}catch(e){msg('افتح الموقع في Safari للدخول بـ Google، أو ادخل هنا بالبريد')}}return}$('#gg').classList.add('busy');const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}});if(error){$('#gg').classList.remove('busy');msg('تعذّر الاتصال بـ Google')}};
+    $('#gg').onclick=async()=>{if(window.nativeGoogle)return window.nativeGoogle(msg);if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent)){if(/Android/i.test(navigator.userAgent)){msg('جارٍ فتح الموقع في Chrome…');location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}else{try{await navigator.clipboard.writeText(back);msg('نسخنا الرابط. الصقه في Safari للدخول بـ Google، أو ادخل هنا بالبريد',true)}catch(e){msg('افتح الموقع في Safari للدخول بـ Google، أو ادخل هنا بالبريد')}}return}$('#gg').classList.add('busy');const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}});if(error){$('#gg').classList.remove('busy');msg('تعذّر الاتصال بـ Google')}};
     if($('#fp'))$('#fp').onclick=async()=>{const e=$('#em').value.trim();if(!e){msg('اكتب بريدك أولاً');return}
       const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:back});msg(error?(error.status===429?'طلبات كثيرة على البريد. انتظر ساعة ثم أعد المحاولة':'تعذّر إرسال الرابط'):'أرسلنا رابط إعادة التعيين إلى بريدك',!error)};
     $('#ae').onclick=async()=>{
@@ -746,7 +746,7 @@ async function openLeagueFriends(){
 
 /* ---- friends: team goal + friend challenges ---- */
 const board=ms=>'<div class="lbs">'+ms.map((m,i)=>`<div class="lb ${m.me?'me':''}"><span class="rk">${i+1}</span>${avHtml(m)}<span class="nm"${pfAttr(m)}>${nameHtml(m)}${m.me?' <span class="mut">(أنت)</span>':''}</span><span class="mn">${hm(m.minutes*60)}</span></div>`).join('')+'</div>';
-const inviteLink=(k,c)=>location.origin+location.pathname+'?'+k+'='+c;
+const inviteLink=(k,c)=>(window.Capacitor?'https://tarkiz.site/':location.origin+location.pathname)+'?'+k+'='+c;
 async function act(btn,fn){btn.disabled=true;try{await fn()}catch(e){say(errMsg(e))}btn.disabled=false}
 async function pageFriends(){
   const el=$('#pg-friends');if(gate(el,'الفرق والتحديات'))return;
@@ -832,7 +832,7 @@ function toAvatar(file){return new Promise((res,rej)=>{
 
 function refCard(){
   if(!prof||!prof.ref_code||FLAGS.referral_on==='false')return'';const RI=FLAGS.ref_inviter||REF_INV,RN=FLAGS.ref_new||REF_NEW;
-  const link=location.origin+location.pathname+'?ref='+prof.ref_code,n=prof.ref_count||0;
+  const link=(window.Capacitor?'https://tarkiz.site/':location.origin+location.pathname)+'?ref='+prof.ref_code,n=prof.ref_count||0;
   return`<div class="card refc"><div class="row" style="flex-wrap:nowrap"><div style="font-size:38px">🎁</div><div><h3 style="margin:0 0 4px">ادعُ أصدقاءك واربح عملات</h3><div class="mut">كل صديق يسجّل عبر رابطك: تربح <b>${RI}</b> ${COIN} ويربح هو <b>${RN}</b> ${COIN}.</div></div></div>
     <div class="row" style="margin-top:12px"><input id="rl" readonly dir="ltr" value="${esc(link)}" style="flex:1" aria-label="رابط الإحالة" onfocus="this.select()"><button class="btn" data-copy="${esc(link)}">نسخ</button>${navigator.share?'<button class="btn g" id="rsh">مشاركة</button>':''}</div>
     <div class="mut" style="margin-top:8px">أصدقاء دعوتهم: <b>${n}</b> · رصيدك: <b>${COIN} ${prof.coins||0}</b></div></div>`;
