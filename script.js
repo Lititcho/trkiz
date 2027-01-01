@@ -12,6 +12,8 @@ async function loadVerified(){try{const a=await rpc('verified_users');VSET.clear
 
 /* ---- cloud (Supabase) ---- */
 const CFG=window.TRKIZ_CONFIG||{};
+/* خطأ راجع من Google أو من رابط البريد (يُقرأ قبل أن يمسحه Supabase) */
+const AUTHERR=(()=>{const q=new URLSearchParams(location.hash.slice(1)||location.search);return q.get('error_description')||''})();
 const sb=(window.supabase&&CFG.url&&CFG.key&&!/PASTE/.test(CFG.url+CFG.key))?window.supabase.createClient(CFG.url,CFG.key):null;
 
 /* ---- حفظ فوري لمساحة كل حساب حتى لا يضيع التقدم عند Refresh ---- */
@@ -480,7 +482,7 @@ function authModal(m){
     const msg=(t,ok)=>{const m=$('#am');m.textContent=t;m.className='msg'+(ok?' ok':'')};
     const back=location.origin+location.pathname.replace(/index\.html$/,'');
     $('#sw').onclick=()=>{mode=mode==='in'?'up':'in';draw()};
-    $('#gg').onclick=async()=>{if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent)){msg('جوجل لا يسمح بالدخول من داخل هذا التطبيق. افتح الموقع في Chrome أو Safari');return}$('#gg').classList.add('busy');const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}});if(error){$('#gg').classList.remove('busy');msg('تعذّر الاتصال بـ Google')}};
+    $('#gg').onclick=async()=>{if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent)){if(/Android/i.test(navigator.userAgent)){msg('جارٍ فتح الموقع في Chrome…');location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}else{try{await navigator.clipboard.writeText(back);msg('نسخنا الرابط. الصقه في Safari للدخول بـ Google، أو ادخل هنا بالبريد',true)}catch(e){msg('افتح الموقع في Safari للدخول بـ Google، أو ادخل هنا بالبريد')}}return}$('#gg').classList.add('busy');const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}});if(error){$('#gg').classList.remove('busy');msg('تعذّر الاتصال بـ Google')}};
     if($('#fp'))$('#fp').onclick=async()=>{const e=$('#em').value.trim();if(!e){msg('اكتب بريدك أولاً');return}
       const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:back});msg(error?(error.status===429?'طلبات كثيرة على البريد. انتظر ساعة ثم أعد المحاولة':'تعذّر إرسال الرابط'):'أرسلنا رابط إعادة التعيين إلى بريدك',!error)};
     $('#ae').onclick=async()=>{
@@ -492,7 +494,7 @@ function authModal(m){
         if(mode==='in'){const {error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error;closeModal()}
         else{const {data,error}=await sb.auth.signUp({email:e,password:p,options:{emailRedirectTo:back}});if(error)throw error;
           if(data.session)closeModal();else msg('أرسلنا رابط التأكيد إلى بريدك. افتحه ثم ارجع وسجّل دخولك.',true)}
-      }catch(x){const m=x.message||'';msg(/Invalid login/i.test(m)?'البريد أو كلمة السر غير صحيحة':/not confirmed/i.test(m)?'أكّد بريدك أولاً من الرابط الذي وصلك':/registered/i.test(m)?'هذا البريد مسجّل، سجّل دخولك':'تعذّر تنفيذ الطلب، حاول مرة أخرى')}
+      }catch(x){const m=x.message||'';if(/not confirmed/i.test(m)){const r=await sb.auth.resend({type:'signup',email:e,options:{emailRedirectTo:back}});msg(r.error?'أكّد بريدك من الرابط الذي وصلك، أو أعد المحاولة بعد دقيقة':'أرسلنا رابط تأكيد جديداً إلى بريدك',!r.error)}else msg(x.status===429?'محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة':/Invalid login/i.test(m)?'البريد أو كلمة السر غير صحيحة. إن سجّلت سابقاً بـ Google فاضغط زر Google، أو اضغط «نسيت كلمة السر»':/registered/i.test(m)?'هذا البريد مسجّل، سجّل دخولك':'تعذّر تنفيذ الطلب، حاول مرة أخرى')}
       $('#ae').disabled=false;
     };
   });
@@ -520,7 +522,7 @@ function settings(){
     <div class="row"><button class="btn" id="ss">حفظ</button><button class="btn g" id="sc">إغلاق</button><span class="sp"></span>${user?'<button class="btn g" id="lo">تسجيل الخروج</button>':''}</div>`,()=>{
     const msg=(t,ok)=>{const m=$('#sm');m.textContent=t;m.className='msg'+(ok?' ok':'')};
     $('#sc').onclick=closeModal;
-    if($('#lo'))$('#lo').onclick=async()=>{await flush();await sb.auth.signOut();closeModal();say('تم تسجيل الخروج')};
+    if($('#lo'))$('#lo').onclick=async()=>{await flush();await sb.auth.signOut({scope:'local'});closeModal();say('تم تسجيل الخروج')};
     if(user){
       const paint=()=>{$('.avpick').innerHTML=avHtml(prof,'lg')+'<span class="cam">📷</span>';$('#avr').hidden=!(prof&&prof.avatar_url);renderAcct()};
       $('#avb').onclick=()=>$('#avf').click();
@@ -1324,7 +1326,7 @@ function checkBan(){
   const d=document.createElement('div');d.id='banov';
   d.innerHTML='<div class="card"><div class="em">🚫</div><h3>حسابك محظور</h3><p class="mut">أوقفت الإدارة هذا الحساب، فلا تُسجَّل جلساتك ولا يمكنك الشراء أو المراسلة. إن كنت تظن أن هذا خطأ فراسلنا على <a href="mailto:haithamafkir1@gmail.com">haithamafkir1@gmail.com</a></p><button class="btn g wide" id="banlo">تسجيل الخروج</button></div>';
   document.body.appendChild(d);
-  $('#banlo').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}say('تم تسجيل الخروج')};
+  $('#banlo').onclick=async()=>{try{await sb.auth.signOut({scope:'local'})}catch(e){}say('تم تسجيل الخروج')};
 }
 setInterval(()=>{if(user&&!document.hidden)loadProfile()},180000); /* يلتقط الحظر/رفعه أثناء فتح الموقع */
 
@@ -1770,6 +1772,8 @@ if(sb){
     },0);
   });
 }else renderPage();
+if(!sb)say('تعذّر تحميل خدمة الدخول. حدّث الصفحة');
+if(AUTHERR&&sb){history.replaceState(null,'',location.pathname);authModal();say(/expired|not found|invalid/i.test(AUTHERR)?'انتهت صلاحية الرابط أو استُعمل من قبل. جرّب الدخول أو اطلب رابطاً جديداً':'تعذّر الدخول، حاول مرة أخرى')}
 
 
 /* ---- المهام (محلية مع كل مادة، متوافقة مع البيانات القديمة) ---- */
