@@ -1,0 +1,54 @@
+name: Android
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Web files
+        run: |
+          mkdir www
+          cp *.html *.js *.css *.webp *.svg manifest.json www/
+          echo "$VER" > www/version.txt
+          (cd www && zip -qr ../app.zip .)
+          echo "{\"version\":$VER}" > version.json
+      - name: Android project
+        run: |
+          npm install
+          npx cap add android
+          python3 prepare-android.py
+      - name: Icon
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
+          mkdir assets && rsvg-convert -w 1024 -h 1024 icon.svg -o assets/logo.png
+          npx --yes @capacitor/assets generate --android
+      - name: Build APK
+        run: |
+          npx cap sync android
+          (cd android && chmod +x gradlew && ./gradlew assembleRelease -q)
+      - name: Sign
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > key.p12
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks key.p12 --ks-type pkcs12 --ks-pass env:KEYSTORE_PASSWORD --out tarkiz.apk aligned.apk
+          rm key.p12
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VER" tarkiz.apk app.zip version.json --title "v$VER" --latest
