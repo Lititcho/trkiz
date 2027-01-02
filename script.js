@@ -7,7 +7,7 @@ let COIN='<svg class="ci" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGr
 const VERIFY_SVG=(lg)=>`<svg class="vbadge ${lg?'lg':''}" viewBox="0 0 24 24" aria-label="موثّق" title="حساب موثّق"><path fill="#1877F2" d="M12 1.2l2.6 2.1 3.3-.4.8 3.2 3 1.3-.9 3.2 1.8 2.8-2.3 2.4.2 3.3-3.2.7-1.4 3-3.1-1.1-2.8 1.9-2.5-2.2-3.3.3-.9-3.2-3-1.4.8-3.2L1.4 10l2.3-2.4-.2-3.3 3.2-.7 1.4-3 3.1 1.1L12 1.2z"/><path fill="#fff" d="M10.4 16.2L6.8 12.6l1.4-1.4 2.2 2.2 5.4-5.4 1.4 1.4-6.8 6.8z"/></svg>`;
 const VSET=new Set(); /* أسماء المستخدمين الموثّقين (تُجلب من السيرفر لتظهر الشارة في الدوري وكل القوائم) */
 const isVer=p=>!!p&&(p.verified===true||VSET.has(String(p.user||p.username||'').toLowerCase()));
-const vBadge=(p,lg)=>isVer(p)?VERIFY_SVG(lg):'';
+const vBadge=(p,lg)=>(isVer(p)?VERIFY_SVG(lg):'')+(p&&window.BSET_HAS&&window.BSET_HAS(p)?VERIFY_SVG(lg).replace('#1877F2','#000').replace('<path ','<path stroke="#fff" stroke-width=".8" ').replace(/موثّق/g,'شارة سوداء'):'');
 async function loadVerified(){try{const a=await rpc('verified_users');VSET.clear();(a||[]).forEach(u=>VSET.add(String(u).toLowerCase()))}catch(e){}}
 
 /* ---- cloud (Supabase) ---- */
@@ -1699,7 +1699,7 @@ function vChat(){
   M.stop=()=>{stop=true;clearTimeout(M.timer)};
   const alive=()=>!stop&&M.open&&M.view==='chat'&&!!$('#mcm');
   const html=m=>{const t=new Date(m.ts);
-    return`<div class="cm ${m.me?'me':''}" data-mid="${m.id}">${avHtml(m)}<div class="cb"><div class="ch"><span>${nameHtml(m)}</span><span class="mut">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="mut ced">${m.edited?'(معدّلة)':''}</span></div>${m.voice?`<div class="vn" data-voice="${m.id}"><button type="button" aria-label="تشغيل">▶</button><span class="wv">${Array.from({length:26},(_,i)=>`<i style="height:${5+(m.id*(i+3)*7)%17}px"></i>`).join('')}</span><span class="vt" dir="ltr"></span></div>`:m.photo?`<img class="cimg" data-img="${m.id}" alt="صورة">`:`<div class="ct" data-notr>${esc(m.body)}</div>`}</div></div>`};
+    return`<div class="cm ${m.me?'me':''}" data-mid="${m.id}"><span style="display:contents"${pfAttr(m)}>${avHtml(m)}</span><div class="cb"><div class="ch"><span>${nameHtml(m)}</span><span class="mut">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="mut ced">${m.edited?'(معدّلة)':''}</span></div>${m.voice?`<div class="vn" data-voice="${m.id}"><button type="button" aria-label="تشغيل">▶</button><span class="wv">${Array.from({length:26},(_,i)=>`<i style="height:${5+(m.id*(i+3)*7)%17}px"></i>`).join('')}</span><span class="vt" dir="ltr"></span></div>`:m.photo?`<img class="cimg" data-img="${m.id}" alt="صورة">`:`<div class="ct" data-notr>${esc(m.body)}</div>`}</div></div>`};
   b.innerHTML=`<div class="chat" style="height:100%"><div class="mut mpn">${c.kind==='dm'?'محادثة خاصة بينك وبين صديقك. كن لطيفاً 🤝':'محادثة خاصة بأعضاء هذه المجموعة فقط. كن لطيفاً 🤝'}</div>
     <div class="cmsgs" id="mcm" aria-live="polite"><div class="mut ph" style="text-align:center">جارٍ التحميل…</div></div><div class="msg" id="mce"></div>
     <div class="cbar"><button type="button" id="mcx" hidden aria-label="إلغاء">✕</button><input id="mci" maxlength="500" placeholder="اكتب رسالة…" autocomplete="off" aria-label="اكتب رسالة"><span id="mrec" hidden><b class="dot"></b><span id="mrt" dir="ltr">0:00</span><span class="mut" id="mrh">ارفع إصبعك للإرسال · اسحب للإلغاء</span></span>
