@@ -14,7 +14,18 @@ async function loadVerified(){try{const a=await rpc('verified_users');VSET.clear
 const CFG=window.TRKIZ_CONFIG||{};
 /* خطأ راجع من Google أو من رابط البريد (يُقرأ قبل أن يمسحه Supabase) */
 const AUTHERR=(()=>{const q=new URLSearchParams(location.hash.slice(1)||location.search);return q.get('error_description')||''})();
-const sb=(window.supabase&&CFG.url&&CFG.key&&!/PASTE/.test(CFG.url+CFG.key))?window.supabase.createClient(CFG.url,CFG.key):null;
+const BACKTOK=/access_token=/.test(location.hash);
+const sb=(window.supabase&&CFG.url&&CFG.key&&!/PASTE/.test(CFG.url+CFG.key))?window.supabase.createClient(CFG.url,CFG.key,{auth:{storage:authStore()}}):null;
+
+/* تخزين الجلسة: إذا امتلأ localStorage أو منعه المتصفح لا يفشل الدخول */
+function authStore(){
+  const mem={},each=f=>{for(const s of ['localStorage','sessionStorage']){try{const r=f(window[s]);if(r!=null)return r}catch(e){}}return null};
+  return{
+    getItem:k=>k in mem?mem[k]:each(s=>s.getItem(k)),
+    setItem:(k,v)=>{try{localStorage.setItem(k,v);delete mem[k]}catch(e){mem[k]=v;try{localStorage.removeItem(k);sessionStorage.setItem(k,v)}catch(x){}}},
+    removeItem:k=>{delete mem[k];each(s=>{s.removeItem(k)})}
+  };
+}
 
 /* ---- حفظ فوري لمساحة كل حساب حتى لا يضيع التقدم عند Refresh ---- */
 const LU='tarkeez.lastuser',ukey=id=>id?'tarkeez.u.'+id:KEY;
@@ -482,7 +493,7 @@ function authModal(m){
     const msg=(t,ok)=>{const m=$('#am');m.textContent=t;m.className='msg'+(ok?' ok':'')};
     const back=window.Capacitor?'https://tarkiz.site/':location.origin+location.pathname.replace(/index\.html$/,'');
     $('#sw').onclick=()=>{mode=mode==='in'?'up':'in';draw()};
-    $('#gg').onclick=async()=>{if(window.nativeGoogle)return window.nativeGoogle(msg);if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent)){if(/Android/i.test(navigator.userAgent)){msg('جارٍ فتح الموقع في Chrome…');location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}else{try{await navigator.clipboard.writeText(back);msg('نسخنا الرابط. الصقه في Safari للدخول بـ Google، أو ادخل هنا بالبريد',true)}catch(e){msg('افتح الموقع في Safari للدخول بـ Google، أو ادخل هنا بالبريد')}}return}$('#gg').classList.add('busy');const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}});if(error){$('#gg').classList.remove('busy');msg('تعذّر الاتصال بـ Google')}};
+    $('#gg').onclick=async()=>{if(window.nativeGoogle)return window.nativeGoogle(msg);try{sessionStorage.setItem('trkiz.g',Date.now())}catch(e){}if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent)){if(/Android/i.test(navigator.userAgent)){msg('جارٍ فتح الموقع في Chrome…');location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}else{try{await navigator.clipboard.writeText(back);msg('نسخنا الرابط. الصقه في Safari للدخول بـ Google، أو ادخل هنا بالبريد',true)}catch(e){msg('افتح الموقع في Safari للدخول بـ Google، أو ادخل هنا بالبريد')}}return}$('#gg').classList.add('busy');const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}});if(error){$('#gg').classList.remove('busy');msg('تعذّر الاتصال بـ Google')}};
     if($('#fp'))$('#fp').onclick=async()=>{const e=$('#em').value.trim();if(!e){msg('اكتب بريدك أولاً');return}
       const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:back});msg(error?(error.status===429?'طلبات كثيرة على البريد. انتظر ساعة ثم أعد المحاولة':'تعذّر إرسال الرابط'):'أرسلنا رابط إعادة التعيين إلى بريدك',!error)};
     $('#ae').onclick=async()=>{
@@ -1605,7 +1616,7 @@ function msgRender(){
   ({chats:vChats,friends:vFriends,reqs:vReqs,newgroup:vNewGroup,chat:vChat,ginfo:vGInfo})[v]();
 }
 const drv=c=>c.kind==='team'||c.kind==='challenge'
-  ?{list:a=>rpc('chat_list',{p_kind:c.kind,p_code:c.ref,p_after:a}),send:b=>rpc('chat_send',{p_kind:c.kind,p_code:c.ref,p_body:b}),del:id=>rpc('chat_delete',{p_id:id}),edit:(id,b)=>rpc('chat_edit',{p_id:id,p_body:b})}
+  ?{list:async a=>{const r=await rpc('chat_list',{p_kind:c.kind,p_code:c.ref,p_after:a});M.ru=r.length?+await rpc('chat_seen',{p_kind:c.kind,p_code:c.ref,p_last:r[r.length-1].id}).catch(()=>0):0;return r},send:b=>rpc('chat_send',{p_kind:c.kind,p_code:c.ref,p_body:b}),del:id=>rpc('chat_delete',{p_id:id}),edit:(id,b)=>rpc('chat_edit',{p_id:id,p_body:b})}
   :{list:async a=>{const r=await rpc('msg_list',{p_kind:c.kind,p_ref:c.ref,p_after:a});if(Array.isArray(r))return r;M.ru=+(r&&r.read_up_to)||0;return(r&&r.messages)||[]},send:b=>rpc('msg_send',{p_kind:c.kind,p_ref:c.ref,p_body:b}),del:id=>rpc('msg_delete',{p_id:id}),edit:(id,b)=>rpc('msg_edit',{p_id:id,p_body:b})};
 async function loadFr(){M.fr=await rpc('friends_overview');if(M.sum)M.sum.requests=M.fr.incoming.length;msgBadge();return M.fr}
 
@@ -1706,9 +1717,10 @@ function vChat(){
       <button type="button" class="ic" id="mcv" aria-label="اضغط مطولاً لتسجيل رسالة صوتية"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg></button>
       <button type="button" class="ic" id="mcp" aria-label="إرسال صورة"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.8"/><path d="M21 15.5l-5-5L5 21"/></svg></button>
       <input type="file" id="mcf" accept="image/*" hidden><button class="btn" id="mcs">إرسال</button></div></div>`;
-  let editing=0,rec=null;
+  let editing=0,rec=null;M.ru=0;
   async function pull(first){
     clearTimeout(M.timer);
+    if(document.hidden&&!first){M.timer=setTimeout(pull,4000);return} /* لا تُحتسب «سين» والشاشة مخفية */
     try{
       const r=await d.list(0),cm=$('#mcm');if(!cm||stop)return;
       const ids=new Set(r.map(m=>String(m.id))),min=r.length?+r[0].id:0;
@@ -1719,11 +1731,9 @@ function vChat(){
       if(r.length){const ph=cm.querySelector('.ph');if(ph)ph.remove();let added=false;r.forEach(m=>{if(m.id>last){last=m.id;added=true;cm.insertAdjacentHTML('beforeend',html(m))}});if(added)hydrate(near);if(near&&added)cm.scrollTop=cm.scrollHeight}
       else if(first)cm.innerHTML='<div class="mut ph" style="text-align:center">لا رسائل بعد. ابدأ المحادثة 👋</div>';
       const em=$('#mce');if(em)em.textContent='';
-      if(c.kind==='dm'&&M.ru){
-        const mine=$$('#mcm .cm.me');
-        mine.forEach(el=>{const s=el.querySelector('.cseen');if(s)s.remove()});
-        for(let k=mine.length-1;k>=0;k--){if(+mine[k].dataset.mid<=M.ru){mine[k].querySelector('.cb').insertAdjacentHTML('beforeend','<span class="cseen">تمت القراءة 👁</span>');break}}
-      }
+      {const mine=$$('#mcm .cm.me');let lastSeen=null;
+        mine.forEach(el=>{const x=el.querySelector('.cseen');if(x)x.remove();const on=+el.dataset.mid<=(M.ru||0);el.classList.toggle('read',on);if(on)lastSeen=el});
+        if(lastSeen)lastSeen.querySelector('.cb').insertAdjacentHTML('beforeend','<span class="cseen">سين 👁</span>')}
       if(first||fresh)msgSummary();
     }catch(e){const em=$('#mce');if(em)em.textContent=errMsg(e);if(first){const ph=document.querySelector('#mcm .ph');if(ph)ph.textContent='تعذّر تحميل الرسائل'}}
     if(alive())M.timer=setTimeout(pull,document.hidden?15000:4000);
@@ -1811,7 +1821,7 @@ function vChat(){
   mic.onpointercancel=()=>{held=false;stopRec(false)};
   $('#mcx').onclick=()=>endEdit();
   M.stop=()=>{stop=true;clearTimeout(M.timer);closeMenu();stopRec(false);seenImg.disconnect();if(au)au.pause()};
-  pull(true);$('#mci').focus();
+  pull(true);if(matchMedia('(pointer:fine)').matches)$('#mci').focus();
 }
 
 /* --- الأحداث (تفويض) --- */
@@ -1855,6 +1865,14 @@ if(sb){
   });
 }else renderPage();
 if(!sb)say('تعذّر تحميل خدمة الدخول. حدّث الصفحة');
+/* رجع من Google ولم يدخل: أظهر السبب */
+if(sb){let went=0;try{went=+sessionStorage.getItem('trkiz.g')||0;sessionStorage.removeItem('trkiz.g')}catch(e){}
+  const back=BACKTOK||Date.now()-went<180000;
+  if(back&&!AUTHERR)sb.auth.initialize().then(({error})=>setTimeout(async()=>{
+    const {data}=await sb.auth.getSession();if(data&&data.session)return;
+    openModal(`<b>لم يكتمل الدخول</b><p class="mut">صوّر هذه الرسالة وأرسلها للإدارة:</p><p dir="ltr" data-notr>${esc(error?error.message:BACKTOK?'token-received-no-session':'no-token-returned')}</p><p class="mut">جرّب الدخول بالبريد، أو افتح الموقع في Chrome أو Safari. في Brave أوقف Shields لهذا الموقع.</p><button class="btn wide" onclick="closeModal()">حسناً</button>`);
+  },1500));
+}
 if(AUTHERR&&sb){history.replaceState(null,'',location.pathname);authModal();say(/expired|not found|invalid/i.test(AUTHERR)?'انتهت صلاحية الرابط أو استُعمل من قبل. جرّب الدخول أو اطلب رابطاً جديداً':'تعذّر الدخول، حاول مرة أخرى')}
 
 
@@ -1927,4 +1945,23 @@ function renderNotes(){
     if(!o||!Array.isArray(o.subs)||o.subs.some(x=>!x||typeof x.name!=='string'||!x.id)){alert('هذه ليست نسخة تركيز صالحة');return}
     if(!confirm('سيتم استبدال مواد هذا الحساب الحالية بـ'+o.subs.length+' مادة من النسخة. نسخة من بياناتك الحالية ستُحفظ تلقائياً. متابعة؟'))return;
     try{saveNow();localStorage.setItem('tarkeez.prerestore.'+Date.now(),localStorage.getItem(curKey)||'{}');localStorage.setItem(curKey,JSON.stringify(o));location.reload()}catch(x){alert('تعذّرت الاستعادة (مساحة التخزين ممتلئة؟)')}};
+})();
+
+/* ---- الهاتف: الشات بملء الشاشة، زر الرجوع، ولوحة المفاتيح ---- */
+(function(){
+const phone=matchMedia('(max-width:600px)');
+const open0=msgOpen,close0=msgClose;
+const push=()=>{if(phone.matches&&!(history.state&&history.state.mp))history.pushState({mp:1},'')};
+msgOpen=function(v){open0(v);if(M.open){document.body.classList.add('mpo');push()}};
+msgClose=function(){close0();document.body.classList.remove('mpo');if(history.state&&history.state.mp)history.back()};
+addEventListener('popstate',()=>{
+  const full=$('.cfull'),menu=$('#cmenu');
+  if(full||menu){(full||menu).remove();if(M.open)push();return}
+  if(!M.open||!phone.matches)return;
+  if($('#ov .modal')){closeModal();push();return}
+  if(M.view==='chat'||M.view==='ginfo'||M.view==='newgroup'){M.view=M.view==='ginfo'?'chat':'chats';msgRender();push()}
+  else msgClose();
+});
+const vv=window.visualViewport;
+if(vv){const fit=()=>{const r=document.documentElement.style,m=$('#mcm'),low=m&&m.scrollHeight-m.scrollTop-m.clientHeight<90;r.setProperty('--vh',vv.height+'px');r.setProperty('--vt',vv.offsetTop+'px');if(low)m.scrollTop=m.scrollHeight};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
 })();
